@@ -14,6 +14,10 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script>(function(){function show(m){var d=document.getElementById('app');if(!d||d.getAttribute('data-ok'))return;d.innerHTML='<div style="background:#2a1416;border:1px solid #ff5c5c;border-radius:14px;padding:14px;margin-top:14px;color:#ffd0d0;font-size:13px;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all">'+String(m).replace(/</g,'&lt;')+'\n\n'+navigator.userAgent+'</div>'}
+window.addEventListener('error',function(e){show('ERR: '+e.message+'\n@'+e.lineno+':'+e.colno)});
+window.addEventListener('unhandledrejection',function(e){show('PROMISE: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason))});
+window.addEventListener('load',function(){setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim())show('السكربت ما اشتغل')},3000)})})();</script>
 <script id="sbjs" async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 /* VOICE: هادئ، ليلي، صاحب يذكّرك مو مدرّب يصارخ
@@ -1539,7 +1543,7 @@ document.addEventListener('click',e=>{
   if(a==='copy'){navigator.clipboard.writeText($('#exp').value).then(()=>$('#cmsg').textContent='انتسخ ✓',()=>{$('#exp').select();$('#cmsg').textContent='حدده وانسخه يدوي'})}
   if(a==='import'){try{const d=JSON.parse($('#imp').value);if(!('base' in d))throw 0;data=Object.assign(EMPTY(),d);initPool();save();$('#imsg').textContent='تم الاسترجاع ✓'}catch(x){$('#imsg').textContent='النص مو صحيح.'}}
 });
-initPool();save();render();
+initPool();save();render();app.setAttribute('data-ok','1');
 cloudInit();
 MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 }
