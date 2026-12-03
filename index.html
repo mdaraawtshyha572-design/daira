@@ -185,6 +185,11 @@ input[type=file]{padding:14px;border-style:dashed}
 .news{list-style:none;padding:0;margin:8px 0 6px}
 .news li{background:var(--bg3);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14px}
 [hidden]{display:none!important}
+#lockov{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+body.locked{overflow:hidden}
+.lkbox{width:100%;max-width:320px;text-align:center}
+.lkin{text-align:center;font-size:28px;letter-spacing:10px;direction:ltr}
+.lkforgot{background:none;border:0;color:var(--mute);margin-top:18px;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 pre.sql{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;direction:ltr;text-align:left;white-space:pre-wrap;overflow-x:auto}
 .syst{flex:0 0 auto!important;width:10px;height:10px;border-radius:50%;background:var(--mute)}
 .syst[data-s=ok]{background:var(--mint)}.syst[data-s=sync]{background:var(--sand)}.syst[data-s=err],.syst[data-s=warn]{background:var(--coral)}
@@ -531,6 +536,7 @@ function render(){
   if(view==='more')return app.innerHTML=moreView();
   if(view==='vent')return app.innerHTML=back+ventView();
   if(view==='sync')return app.innerHTML=back+syncView();
+  if(view==='lock')return app.innerHTML=back+lockView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
   if(view==='season')return app.innerHTML=seasonSetupView();
@@ -613,6 +619,7 @@ function moreView(){
   ${it('rec','محتوى الريكفري','المهام والكلام والأسئلة ورسائلك، ووقت كل خطوة')}
   ${it('ideas','صندوق الأفكار',data.ideas.length?`${data.ideas.length} فكرة تنتظر المراجعة`:'أفكار التعديل تنحفظ هنا لين يفتح التعديل')}
   ${it('sync','المزامنة',cloud.user?`متصل: ${esc(cloud.user.email||'')}`:'اربط الجوال واللابتوب بسيرفر مجاني')}
+  ${it('lock','رمز الدخول',(()=>{const c=lockCfg();return c&&c.h?(c.mode==='always'?'مفعّل: كل مرة تفتح':'مفعّل: مرة كل يوم'):'قفل التطبيق برمز على هذا الجهاز'})())}
   ${it('data','البيانات','نسخة احتياطية واسترجاع')}`;
 }
 
@@ -1543,6 +1550,78 @@ document.addEventListener('click',e=>{
   if(a==='copy'){navigator.clipboard.writeText($('#exp').value).then(()=>$('#cmsg').textContent='انتسخ ✓',()=>{$('#exp').select();$('#cmsg').textContent='حدده وانسخه يدوي'})}
   if(a==='import'){try{const d=JSON.parse($('#imp').value);if(!('base' in d))throw 0;data=Object.assign(EMPTY(),d);initPool();save();$('#imsg').textContent='تم الاسترجاع ✓'}catch(x){$('#imsg').textContent='النص مو صحيح.'}}
 });
+/* ===== قفل محلي: رمز دخول على هذا الجهاز فقط، ما يتزامن ===== */
+const LOCK_KEY='daira-lock';
+function lockCfg(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'null')}catch(e){return null}}
+function lockSet(c){try{c?localStorage.setItem(LOCK_KEY,JSON.stringify(c)):localStorage.removeItem(LOCK_KEY)}catch(e){}}
+async function pinHash(pin,salt){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));
+  return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let lockOpenAt=0,lockHidAt=0,lockFails=0,lockWait=0;
+function lockNeeded(){const c=lockCfg();if(!c||!c.h)return false;
+  if(c.mode==='always')return !lockOpenAt;return c.day!==todayKey()}
+function showLock(){if(document.getElementById('lockov'))return;
+  const o=document.createElement('div');o.id='lockov';
+  o.innerHTML=`<div class="lkbox"><svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" fill="none" stroke="var(--mint)" stroke-width="3" stroke-dasharray="4 6"/><circle cx="27" cy="27" r="8" fill="var(--coral)"/></svg>
+    <h2 style="margin-top:10px">الدائرة</h2><p class="muted">اكتب رمز الدخول</p>
+    <input id="lkin" class="lkin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+    <button class="btn full" data-a="lkgo" style="margin-top:12px">دخول</button><p class="muted" id="lkmsg"></p>
+    <button class="lkforgot" data-a="lkforgot">نسيت الرمز؟</button></div>`;
+  document.body.appendChild(o);document.body.classList.add('locked');
+  setTimeout(()=>{const i=$('#lkin');if(i)i.focus()},60)}
+async function lockTry(){const c=lockCfg(),i=$('#lkin'),m=$('#lkmsg');if(!c||!i)return;
+  if(Date.now()<lockWait){m.textContent=`استنى ${Math.ceil((lockWait-Date.now())/1000)} ثانية`;return}
+  if(await pinHash(i.value.trim(),c.s)===c.h){lockFails=0;lockOpenAt=Date.now();
+    if(c.mode!=='always'){c.day=todayKey();lockSet(c)}
+    document.getElementById('lockov').remove();document.body.classList.remove('locked');return}
+  lockFails++;i.value='';
+  if(lockFails>=5){lockWait=Date.now()+30000;lockFails=0;m.textContent='غلط ٥ مرات. استنى ٣٠ ثانية'}
+  else m.textContent='الرمز غلط'}
+document.addEventListener('visibilitychange',()=>{const c=lockCfg();if(!c||!c.h)return;
+  if(document.visibilityState==='hidden'){lockHidAt=Date.now();return}
+  if(c.mode==='always'&&lockHidAt&&Date.now()-lockHidAt>60000){lockOpenAt=0;showLock()}
+  else if(c.mode!=='always'&&c.day!==todayKey())showLock()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='lkin')lockTry()});
+function lockView(){const c=lockCfg();
+  const modes=(v)=>`<label for="lkmode">متى يطلب الرمز؟</label><select id="lkmode">
+    <option value="day" ${v!=='always'?'selected':''}>مرة كل يوم</option>
+    <option value="always" ${v==='always'?'selected':''}>كل مرة أفتح التطبيق</option></select>`;
+  if(!c||!c.h)return `<h2>رمز الدخول</h2>
+    <p class="muted">الرمز محفوظ على هذا الجهاز بس، وما يروح للسيرفر. كل جهاز له رمزه.</p>
+    <div class="card"><label for="lk1">الرمز (٤ أرقام أو أكثر)</label><input id="lk1" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    <label for="lk2">اكتبه مرة ثانية</label><input id="lk2" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    ${modes('day')}</div>
+    <button class="btn full" data-a="lksave">فعّل الرمز</button><p class="muted" id="lkerr"></p>`;
+  return `<h2>رمز الدخول</h2>
+    <p class="muted">مفعّل على هذا الجهاز. ${c.mode==='always'?'يطلبه كل مرة تفتح التطبيق، أو ترجع له بعد دقيقة.':'يطلبه أول مرة تفتح فيها التطبيق كل يوم.'}</p>
+    <div class="card">${modes(c.mode)}<button class="btn ghost full" data-a="lkmode" style="margin-top:10px">احفظ</button></div>
+    <div class="card"><label for="lkold">الرمز الحالي</label><input id="lkold" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    <label for="lk1">الرمز الجديد</label><input id="lk1" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="lkoff">شيل الرمز</button><button class="btn" data-a="lkchange">غيّر الرمز</button></div></div>
+    <p class="muted" id="lkerr"></p>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="lk"]');if(!b)return;const a=b.dataset.a,er=$('#lkerr');
+  const okPin=p=>/^\d{4,12}$/.test(p);
+  if(a==='lkgo')return lockTry();
+  if(a==='lkforgot'){if(!b.dataset.sure){b.dataset.sure='1';
+      b.textContent='يمسح بيانات هذا الجهاز ويشيل الرمز. بياناتك المتزامنة ترجع لما تسجل دخول، بس صور وفيديوهات اللوحة تنحذف. اضغط مرة ثانية للتأكيد';return}
+    try{[KEY,LOCK_KEY,'daira-auth'].forEach(k=>localStorage.removeItem(k));const cc=JSON.parse(localStorage.getItem(CLOUD_KEY)||'null');
+      if(cc){cc.linked=false;localStorage.setItem(CLOUD_KEY,JSON.stringify(cc))}indexedDB.deleteDatabase('daira-media')}catch(x){}
+    location.reload();return}
+  if(a==='lksave'){const p1=$('#lk1').value.trim(),p2=$('#lk2').value.trim();
+    if(!okPin(p1)){er.textContent='الرمز لازم يكون أرقام، من ٤ إلى ١٢';return}
+    if(p1!==p2){er.textContent='الرمزين مو نفس الشي';return}
+    const s=Math.random().toString(36).slice(2)+Date.now().toString(36);
+    lockSet({h:await pinHash(p1,s),s,mode:$('#lkmode').value,day:todayKey()});lockOpenAt=Date.now();render();return}
+  const c=lockCfg();if(!c)return;
+  if(a==='lkmode'){c.mode=$('#lkmode').value;c.day=todayKey();lockSet(c);lockOpenAt=Date.now();render();return}
+  const old=$('#lkold').value.trim();
+  if(await pinHash(old,c.s)!==c.h){er.textContent='الرمز الحالي غلط';return}
+  if(a==='lkoff'){lockSet(null);render();return}
+  if(a==='lkchange'){const p=$('#lk1').value.trim();if(!okPin(p)){er.textContent='الرمز الجديد لازم يكون أرقام، من ٤ إلى ١٢';return}
+    c.s=Math.random().toString(36).slice(2)+Date.now().toString(36);c.h=await pinHash(p,c.s);lockSet(c);render()}
+});
+
+if(lockNeeded())showLock();
 initPool();save();render();app.setAttribute('data-ok','1');
 cloudInit();
 MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
