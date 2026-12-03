@@ -372,8 +372,11 @@ const MDB={db:null,ok:false,
     q.onupgradeneeded=()=>q.result.createObjectStore('m',{keyPath:'id'});
     q.onsuccess=()=>{this.db=q.result;this.ok=true;res(true)};q.onerror=()=>res(false)}catch(e){res(false)}})},
   req(mode,fn){return new Promise((res,rej)=>{try{const st=this.db.transaction('m',mode).objectStore('m');const q=fn(st);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}})},
-  all(){return this.ok?this.req('readonly',st=>st.getAll()):Promise.resolve([])},
-  put(x){return this.req('readwrite',st=>st.put(x))},
+  all(){return this.ok?this.req('readonly',st=>st.getAll()).then(L=>(L||[]).map(x=>x.buf&&!x.blob?{...x,blob:new Blob([x.buf],{type:x.mime||''})}:x)):Promise.resolve([])},
+  /* بعض نسخ آيفون القديمة ما تحفظ الملفات مباشرة، فنحفظها كبيانات خام */
+  put(x){return this.req('readwrite',st=>st.put(x)).catch(e=>{if(!x.blob)throw e;
+    return new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>j(f.error||e);f.readAsArrayBuffer(x.blob)})
+      .then(buf=>{const y=Object.assign({},x,{blob:null,buf,mime:x.blob.type});return this.req('readwrite',st=>st.put(y))})})},
   del(id){return this.req('readwrite',st=>st.delete(id))}};
 let media=[];const urls={};
 const murl=x=>urls[x.id]||(urls[x.id]=URL.createObjectURL(x.blob));
@@ -1795,14 +1798,18 @@ const ctls=()=>[...$('#app').querySelectorAll('input,textarea,select')];
 const skipCtl=c=>c.type==='password'||c.type==='file';
 let draftT=0,draftDirty=false,renderN=0,clickPending=false,shown=null;
 function draftSave(){clearTimeout(draftT);if(!draftDirty)return;draftDirty=false;const A=$('#app');if(!A||!A.getAttribute('data-ok'))return;
-  if(!shown)return;const k=shown.k,o=drafts();
+  if(!shown||NO_DRAFT.includes(shown.view)||shown.k.startsWith('setup|sync'))return;const k=shown.k,o=drafts();
   o[k]={t:Date.now(),u:data.updatedAt||0,html:A.innerHTML,vals:ctls().map(c=>skipCtl(c)?null:(c.type==='checkbox'||c.type==='radio')?c.checked:c.value)};
   draftsSet(o);lsSet(UI_KEY,{t:Date.now(),view:shown.view,edit:shown.edit,k})}
 function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
-const dirtyLater=()=>{draftDirty=true;clearTimeout(draftT);draftT=setTimeout(draftSave,300)};
-['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(inApp(e))dirtyLater()},true));
+/* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
+const NO_DRAFT=['board','sync','lock','data'];
+const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
+  if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
+  if(noDraft())return;draftDirty=true;draftSave()},true));
 /* أي زر: لو ما أعاد رسم الصفحة (زي "ولّد السلّم" أو "أضف أولوية") نحفظ الشكل الجديد. لو أعاد رسمها، يعني انحفظ فعلاً فنمسح مسودة الصفحة القديمة */
 document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#app [data-a]')))return;
   const k0=shown&&shown.k,n0=renderN;clickPending=true;
@@ -1812,11 +1819,12 @@ window.addEventListener('pagehide',draftSave);
 window.addEventListener('blur',draftSave);
 const _render=render;
 render=function(){
-  if(draftDirty&&!clickPending)draftSave();
+  draftDirty=false;clearTimeout(draftT);
   renderN++;_render();shown={k:pageKey(),view,edit};
   if(flow)lsSet(FLOW_KEY,{t:Date.now(),f:flow,day:data.day});else lsSet(FLOW_KEY,null);
   if(clickPending)return;
   const o=drafts(),d=o[shown.k];if(!d)return;
+  if(noDraft()){delete o[shown.k];draftsSet(o);return}
   if((d.u||0)!==(data.updatedAt||0)){delete o[shown.k];draftsSet(o);return}
   draftApply(d)};
 (function(){const u=lsGet(UI_KEY);
