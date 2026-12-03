@@ -232,7 +232,7 @@ header h1{margin-inline-end:auto}
   <main id="app"></main>
 </div>
 <script>
-{
+(function(){
 const KEY='daira-v2';
 const EMPTY=()=>({base:null,season:null,history:[],day:1,log:{},ideas:[],letters:[],recent:[],commit:'',changes:[]});
 let mem=null;
@@ -1546,7 +1546,7 @@ document.addEventListener('click',e=>{
 initPool();save();render();app.setAttribute('data-ok','1');
 cloudInit();
 MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
-}
+})();
 
 </script>
 </body>
