@@ -1749,32 +1749,47 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="
     c.s=Math.random().toString(36).slice(2)+Date.now().toString(36);c.h=await pinHash(p,c.s);lockSet(c);render()}
 });
 
-/* ===== مسودة: لو الجوال سكّر التطبيق بالخلفية، يرجعك لنفس الصفحة وباللي كتبته ===== */
-const DRAFT_KEY='daira-draft',FLOW_KEY='daira-flow-local',DRAFT_TTL=12*3600e3;
-const pageKey=()=>(data.base?'':'setup|')+view+'|'+(edit||'')+'|'+(flow?(flow.stage||'')+':'+(flow.rec?flow.rec.i:''):'');
+/* ===== مسودة: لو الجوال سكّر التطبيق أو انعادت الصفحة، يرجعك لنفس الصفحة وباللي كتبته ===== */
+const DRAFT_KEY='daira-drafts',UI_KEY='daira-ui',FLOW_KEY='daira-flow-local',DRAFT_TTL=12*3600e3;
+try{localStorage.removeItem('daira-draft')}catch(e){}
+const pageKey=()=>(data.base?view+'|'+(edit||''):'setup|'+(view==='sync'?'sync':''))+'|'+(flow?(flow.stage||'')+':'+(flow.rec?flow.rec.i:''):'');
 function lsGet(k){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&Date.now()-v.t<DRAFT_TTL?v:null}catch(e){return null}}
 function lsSet(k,v){try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}}
+function drafts(){const m=lsGet(DRAFT_KEY);const o=m&&m.d||{};for(const k in o)if(Date.now()-o[k].t>DRAFT_TTL)delete o[k];return o}
+function draftsSet(o){const ks=Object.keys(o).sort((a,b)=>o[b].t-o[a].t);ks.slice(8).forEach(k=>delete o[k]);
+  lsSet(DRAFT_KEY,ks.length?{t:Date.now(),d:o}:null)}
+function draftDel(k){const o=drafts();if(o[k]){delete o[k];draftsSet(o)}}
 const ctls=()=>[...$('#app').querySelectorAll('input,textarea,select')];
 const skipCtl=c=>c.type==='password'||c.type==='file';
-let draftT=0,draftDirty=false;
+let draftT=0,draftDirty=false,renderN=0,clickPending=false,shown=null;
 function draftSave(){clearTimeout(draftT);if(!draftDirty)return;draftDirty=false;const A=$('#app');if(!A||!A.getAttribute('data-ok'))return;
-  lsSet(DRAFT_KEY,{t:Date.now(),k:pageKey(),view,edit,html:A.innerHTML,
-    vals:ctls().map(c=>skipCtl(c)?null:(c.type==='checkbox'||c.type==='radio')?c.checked:c.value)})}
+  if(!shown)return;const k=shown.k,o=drafts();
+  o[k]={t:Date.now(),u:data.updatedAt||0,html:A.innerHTML,vals:ctls().map(c=>skipCtl(c)?null:(c.type==='checkbox'||c.type==='radio')?c.checked:c.value)};
+  draftsSet(o);lsSet(UI_KEY,{t:Date.now(),view:shown.view,edit:shown.edit,k})}
 function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
-['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;draftDirty=true;clearTimeout(draftT);draftT=setTimeout(draftSave,300)},true));
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#app [data-a]')){clearTimeout(draftT);draftDirty=false;lsSet(DRAFT_KEY,null)}},true);
+const dirtyLater=()=>{draftDirty=true;clearTimeout(draftT);draftT=setTimeout(draftSave,300)};
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(inApp(e))dirtyLater()},true));
+/* أي زر: لو ما أعاد رسم الصفحة (زي "ولّد السلّم" أو "أضف أولوية") نحفظ الشكل الجديد. لو أعاد رسمها، يعني انحفظ فعلاً فنمسح مسودة الصفحة القديمة */
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#app [data-a]')))return;
+  const k0=shown&&shown.k,n0=renderN;clickPending=true;
+  setTimeout(()=>{clickPending=false;if(renderN!==n0)draftDel(k0);else{draftDirty=true;draftSave()}},60)},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')draftSave()});
 window.addEventListener('pagehide',draftSave);
+window.addEventListener('blur',draftSave);
 const _render=render;
-render=function(){_render();
+render=function(){
+  if(draftDirty&&!clickPending)draftSave();
+  renderN++;_render();shown={k:pageKey(),view,edit};
   if(flow)lsSet(FLOW_KEY,{t:Date.now(),f:flow,day:data.day});else lsSet(FLOW_KEY,null);
-  const d=lsGet(DRAFT_KEY);if(!d)return;
-  if(d.k!==pageKey()){lsSet(DRAFT_KEY,null);return}
+  if(clickPending)return;
+  const o=drafts(),d=o[shown.k];if(!d)return;
+  if((d.u||0)!==(data.updatedAt||0)){delete o[shown.k];draftsSet(o);return}
   draftApply(d)};
-(function(){const d=lsGet(DRAFT_KEY);if(d){view=d.view||view;if(d.edit!==undefined)edit=d.edit}
-  const f=lsGet(FLOW_KEY);if(f&&!flow&&f.day===data.day)flow=f.f})();
+(function(){const u=lsGet(UI_KEY);
+  const f=lsGet(FLOW_KEY);if(f&&!flow&&f.day===data.day)flow=f.f;
+  if(u&&drafts()[u.k]){view=u.view||view;if(u.edit!==undefined)edit=u.edit}})();
 
 if(lockNeeded())showLock();
 initPool();save();render();app.setAttribute('data-ok','1');
