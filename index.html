@@ -531,7 +531,7 @@ function render(){
 }
 
 function baseSetupView(){
-  return `<button class="btn ghost full" data-a="go" data-v="sync" style="margin-bottom:12px">عندك حساب؟ اسحب بياناتك من السيرفر</button>
+  return `<button class="btn ghost full" data-a="go" data-v="sync" style="margin-bottom:12px" ${cloud.user?'hidden':''}>عندك حساب؟ اسحب بياناتك من السيرفر</button>
   <h2>نظامك الأساسي</h2>
   <p class="muted">هذا النظام ما له نهاية. يشتغل دايماً، ولما تبدأ موسم وينتهي، ترجع له. تقدر تعدّل أولوياته كل ${PRIO_GAP} يوم، وأساسه كل ${FOUND_GAP} يوم.</p>
   <div class="card"><b>الأساس</b><p class="muted">النوم في وقته + تفريش الأسنان + حضور المدرسة في أيام الدراسة.</p>
