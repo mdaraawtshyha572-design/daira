@@ -185,6 +185,8 @@ input[type=file]{padding:14px;border-style:dashed}
 .news{list-style:none;padding:0;margin:8px 0 6px}
 .news li{background:var(--bg3);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14px}
 [hidden]{display:none!important}
+.psbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:6px;min-height:28px}.psbar input{width:120px;padding:8px 10px}.psbar .btn{padding:8px 12px;flex:0 0 auto}
+.pslink{background:none;border:0;color:var(--mute);font-size:16px;opacity:.55;cursor:pointer;padding:4px 6px}
 .mrow{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.mrow:first-child{border-top:0;margin-top:0;padding-top:0}
 #lockov{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 body.locked{overflow:hidden}
@@ -459,12 +461,17 @@ function prioRow(p,goals,kind){
   <label class="chk"><input type="checkbox" class="plv" ${on?'checked':''}> مستويات: تتصعب مع الوقت</label>
   <div class="row pfix" ${on?'hidden':''}><input class="pm" placeholder="الحد الأدنى (يكفي للنجاح)" value="${esc(p.min)}"><input class="pi" placeholder="المثالي" value="${esc(p.ideal)}"></div>
   <div class="lvbox" ${on?'':'hidden'}>
+    <label class="chk"><input type="checkbox" class="plt" ${lv.txt?'checked':''}> مستويات مكتوبة بدل أرقام</label>
+    <div class="lvtxt" ${lv.txt?'':'hidden'}><label>المستويات (كل مستوى في سطر، من الأسهل للأصعب)</label>
+      <textarea class="pvt" rows="6" placeholder="المستوى الأول&#10;المستوى الثاني&#10;...">${esc(lv.txt?(lv.vals||[]).join('\n'):'')}</textarea></div>
+    <div class="lvnum" ${lv.txt?'hidden':''}>
     <div class="row"><div><label>الوحدة</label><input class="pu" placeholder="دقيقة، مرة، صفحة" value="${esc(lv.unit||'دقيقة')}"></div>
-      <div><label>البداية</label><input class="ps" type="number" min="1" value="${lv.vals?lv.vals[0]:''}" placeholder="30"></div></div>
+      <div><label>البداية</label><input class="ps" type="number" min="1" value="${lv.vals&&!lv.txt?lv.vals[0]:''}" placeholder="30"></div></div>
     <div class="row"><div><label>الزيادة كل مستوى %</label><input class="pp" type="number" min="1" max="50" value="${lv.pct||def.pct}"></div>
       <div><label>عدد المستويات</label><input class="pc" type="number" min="2" max="30" value="${lv.vals?lv.vals.length:def.n}"></div></div>
     <button class="btn ghost" data-a="gen" style="margin-top:10px">ولّد السلّم</button>
-    <label>المستويات (تقدر تعدّل أي رقم، افصل بفاصلة)</label><input class="pv" dir="ltr" value="${esc((lv.vals||[]).join(', '))}" placeholder="اضغط ولّد السلّم">
+    <label>المستويات (تقدر تعدّل أي رقم، افصل بفاصلة)</label><input class="pv" dir="ltr" value="${esc(lv.txt?'':(lv.vals||[]).join(', '))}" placeholder="اضغط ولّد السلّم">
+    </div>
     <div class="row"><div><label>تبدأ من مستوى</label><input class="pl0" type="number" min="1" value="${(lv.cur||0)+1}"></div><div></div></div>
   </div>
   <input class="po" placeholder="الحد الأدنى في أيام الإجازة (اختياري، لو يختلف)" value="${esc(p.off||'')}" style="margin-top:8px">
@@ -481,7 +488,14 @@ function readForm(){
     const q=c=>r.querySelector(c);
     const p={n:q('.pn').value.trim(),min:q('.pm').value.trim(),ideal:q('.pi').value.trim(),why:q('.pw').value.trim(),g:map[+q('.pg').value]??0};
     const po=q('.po');if(po&&po.value.trim())p.off=po.value.trim();
-    if(q('.plv').checked){
+    if(q('.plv').checked&&q('.plt')&&q('.plt').checked){
+      let vals=q('.pvt').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(vals.length<2)vals=q('.pvt').value.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+      if(p.n&&vals.length<2)bad=`"${p.n}": اكتب مستويين على الأقل، كل مستوى في سطر.`;
+      p.lv={on:true,txt:true,unit:'',vals,pct:+q('.pp').value||10,cur:Math.min(Math.max(0,(+q('.pl0').value||1)-1),Math.max(0,vals.length-1)),hist:[]};
+      p.min=p.min||'';p.ideal=p.ideal||'';
+    }
+    else if(q('.plv').checked){
       const vals=q('.pv').value.split(/[,،\s]+/).map(Number).filter(v=>v>0);
       if(p.n&&vals.length<2)bad=`"${p.n}": اكتب المستويات أو اضغط ولّد السلّم.`;
       if(p.n&&!q('.pu').value.trim())bad=`"${p.n}": اكتب الوحدة.`;
@@ -551,14 +565,25 @@ function render(){
   app.innerHTML=homeView();
 }
 
+/* تعبئة سريعة لصفحة الإعداد برمز. البيانات مشفّرة بالرمز، فما أحد يقدر يقرأها من الكود */
+const PRESET_BLOB={"s":"ASxidUsGpo/SYYjSMCiWRA==","i":"dWUaH5N8wOvDPsrw","c":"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"};
+let setupPreset=null,psOpen=false;
+async function presetOpen(code){
+  const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(PRESET_BLOB.s),iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(PRESET_BLOB.i)},key,b(PRESET_BLOB.c))))}
 function baseSetupView(){
-  return `<button class="btn ghost full" data-a="go" data-v="sync" style="margin-bottom:12px" ${cloud.user?'hidden':''}>عندك حساب؟ اسحب بياناتك من السيرفر</button>
+  const P=setupPreset;
+  return `<div class="psbar">${psOpen?`<input id="psc" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="psgo">تعبئة</button><span class="muted" id="psm"></span>`
+    :`<button class="pslink" data-a="psopen" aria-label="تعبئة سريعة برمز">⚡</button>`}</div>
+  <button class="btn ghost full" data-a="go" data-v="sync" style="margin-bottom:12px" ${cloud.user?'hidden':''}>عندك حساب؟ اسحب بياناتك من السيرفر</button>
   <h2>نظامك الأساسي</h2>
   <p class="muted">هذا النظام ما له نهاية. يشتغل دايماً، ولما تبدأ موسم وينتهي، ترجع له. تقدر تعدّل أولوياته كل ${PRIO_GAP} يوم، وأساسه كل ${FOUND_GAP} يوم.</p>
   <div class="card"><b>الأساس</b><p class="muted">النوم في وقته + تفريش الأسنان + حضور المدرسة في أيام الدراسة.</p>
-    <label for="st">وقت النوم</label><input id="st" type="time" value="23:00">${schoolForm()}</div>
-  ${sysForm({goals:[],prios:[]},'base')}
-  ${maintForm(MAINT_DEF)}
+    <label for="st">وقت النوم</label><input id="st" type="time" value="${P?esc(P.sleepAt):'23:00'}">${schoolForm(P&&P.school)}</div>
+  ${sysForm(P?{goals:P.goals,prios:P.prios,rules:P.rules}:{goals:[],prios:[]},'base')}
+  ${maintForm(P?P.maint:MAINT_DEF)}
   <button class="btn full" data-a="basesave">ابدأ النظام</button><p class="muted" id="err"></p>`;
 }
 
@@ -1204,9 +1229,9 @@ function genLadder(start,pct,n){
   return out;
 }
 const schoolPct=sd=>sd&&data.base.school&&data.base.school.on?data.base.school.pct:100;
-const lvVal=(p,i,sd)=>Math.max(1,Math.round(p.lv.vals[i]*schoolPct(sd)/100));
-const lvMin=(p,sd)=>isLv(p)?`${fmtV(lvVal(p,p.lv.cur,sd))} ${p.lv.unit}`:p.min;
-const lvIdeal=(p,sd)=>isLv(p)?`${fmtV(lvVal(p,Math.min(p.lv.cur+1,p.lv.vals.length-1),sd))} ${p.lv.unit}`:p.ideal;
+const lvVal=(p,i,sd)=>p.lv.txt?p.lv.vals[i]:Math.max(1,Math.round(p.lv.vals[i]*schoolPct(sd)/100));
+const lvMin=(p,sd)=>isLv(p)?(p.lv.txt?p.lv.vals[p.lv.cur]:`${fmtV(lvVal(p,p.lv.cur,sd))} ${p.lv.unit}`):p.min;
+const lvIdeal=(p,sd)=>isLv(p)?(p.lv.txt?p.lv.vals[Math.min(p.lv.cur+1,p.lv.vals.length-1)]:`${fmtV(lvVal(p,Math.min(p.lv.cur+1,p.lv.vals.length-1),sd))} ${p.lv.unit}`):p.ideal;
 const shaken=r=>!r.sleep||!r.teeth||(r.schoolDay&&r.school===false);
 const DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const schoolOn=()=>!!(data.base&&data.base.school&&data.base.school.on);
@@ -1257,7 +1282,9 @@ function evalLevels(){
 
 /* نفس الأولوية بين النظام الأساسي والموسم تكمل من نفس مستواها */
 function carryLevel(fromP,toP){
-  if(!isLv(fromP)||!isLv(toP)||fromP.lv.unit!==toP.lv.unit)return;
+  if(!isLv(fromP)||!isLv(toP))return;
+  if(fromP.lv.txt||toP.lv.txt){if(fromP.lv.txt&&toP.lv.txt)toP.lv.cur=Math.min(fromP.lv.cur,toP.lv.vals.length-1);return}
+  if(fromP.lv.unit!==toP.lv.unit)return;
   const v=fromP.lv.vals[fromP.lv.cur];let i=0;
   while(i<toP.lv.vals.length-1&&toP.lv.vals[i]<v)i++;
   toP.lv.cur=i;
@@ -1526,6 +1553,7 @@ async function mediaUpdate(id,kind,f,v){
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.classList.contains('plv')){const box=t.closest('.prio');box.querySelector('.lvbox').hidden=!t.checked;box.querySelector('.pfix').hidden=t.checked;return}
+  if(t.classList.contains('plt')){const box=t.closest('.prio');box.querySelector('.lvtxt').hidden=!t.checked;box.querySelector('.lvnum').hidden=t.checked;return}
   if(t.id==='tsens'){data.trend.sens=t.value;save();return}
   if(t.id==='avf'&&t.files[0]){const p=prof();p.name=$('#pn').value;p.bio=$('#pb').value;p.why=$('#pw').value;readAvatar(t.files[0]);return}
   if(t.id==='mfile'){const files=[...t.files];let big=0,n=0;
@@ -1617,6 +1645,10 @@ document.addEventListener('click',e=>{
     data.season.prios.forEach(p=>{const o=data.base.prios.find(x=>x.n===p.n);if(o&&isLv(p)&&isLv(o)){const was=o.lv.cur;carryLevel(p,o);if(o.lv.cur<was)o.lv.cur=was}});
     data.history.push(data.season);data.season=null;save();render()}
   if(a==='start')startFlow();
+  if(a==='psopen'){const bar=b.closest('.psbar');bar.innerHTML=`<input id="psc" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="psgo">تعبئة</button><span class="muted" id="psm"></span>`;setTimeout(()=>{const i=$('#psc');if(i)i.focus()},50)}
+  if(a==='psgo'){const i=$('#psc'),m=$('#psm');if(!i)return;m.textContent='...';
+    presetOpen(i.value.trim()).then(P=>{setupPreset=P;psOpen=false;draftDirty=false;if(shown)draftDel(shown.k);render();window.scrollTo(0,0)})
+      .catch(()=>{m.textContent='الرمز غلط';i.value=''})}
   if(a==='newfeat'){view='system';edit='newfeat';render();window.scrollTo(0,0)}
   if(a==='newfeatsave'){const M=readMaint();if(typeof M==='string')return err(M);
     data.base.prios.forEach((p,i)=>{const v=(($('#off'+i)||{}).value||'').trim();if(v)p.off=v;else delete p.off});
