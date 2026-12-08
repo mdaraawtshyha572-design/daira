@@ -632,6 +632,7 @@ function homeView(){
   </div>
   ${data.trend&&data.trend.plan&&data.day-data.trend.planDay<=14?`<div class="card"><div class="muted">خطتك للرجوع للمسار</div><div class="quote">${esc(data.trend.plan)}</div></div>`:''}
   ${data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:''}
+  ${tempsCard()}
   ${maintCard()}
   ${levelsCard()}
   ${daysCard}
@@ -643,7 +644,7 @@ function homeView(){
     ${goalsList(sys)}
     <p class="muted" style="margin-bottom:0">الأساس: النوم ${esc(data.base.sleepAt)} + تفريش الأسنان${schoolOn()?' + حضور المدرسة':''}</p></details>
   <button class="btn ghost full" data-a="go" data-v="vent" style="margin-bottom:10px">فضفض</button>
-  ${s?'':`<button class="btn ghost full" data-a="goseason">ابدأ موسم بأهداف معينة</button>`}`;
+  <button class="btn ghost full" data-a="goseason">${s?'أضف شي مؤقت':'موسم جديد أو شي مؤقت'}</button>`;
 }
 
 function moreView(){
@@ -706,6 +707,8 @@ function systemView(){
 
 let seasonPreset=null;
 function seasonSetupView(){
+  if(edit==='newtemp')return tempForm();
+  if(edit!=='newseason')return seasonChooser();
   if(data.season)return `<h2>فيه موسم شغال</h2><p class="muted">خلّصه أول.</p>`;
   const P=seasonPreset;
   return `<h2>موسم جديد</h2>
@@ -920,6 +923,7 @@ function flowView(){
     ${sd&&sys.prios.some(isLv)?`<p class="muted">يوم دراسة: الحد الأدنى للمستويات ${data.base.school.pct}% من العادي.</p>`:''}
     ${sys.prios.map((p,i)=>`<div class="card"><b>${esc(p.n)}</b>${isLv(p)?` <span class="muted">· مستوى ${p.lv.cur+1}</span>`:''}<div class="muted">أدنى${off&&p.off?' (إجازة)':''}: ${esc(off&&p.off?p.off:lvMin(p,sd))} · مثالي: ${esc(lvIdeal(p,sd))}</div>
       <div class="opts">${['ما سويت','الحد الأدنى','مثالي'].map((t,v)=>`<button class="opt ${flow.p[i]===v?'on'+(v?'':' c'):''}" data-a="pv" data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
+    ${tempFlowHTML()}
     ${maintFlowHTML()}
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt">${esc(flow.note)}</textarea>
     ${good?`<label for="lt">رسالة لنفسك يوم تزل (اختياري)</label><textarea id="lt" placeholder="لو اهتز أساسك يوم، وش تبي تقول لنفسك؟">${esc(flow.letter)}</textarea>`:''}
@@ -960,6 +964,9 @@ function saveDay(){
   document.querySelectorAll('.msr').forEach(i=>{flow.msr[i.dataset.id]=i.value.trim()});
   if(flow.neutral)flow.p=flow.p.map(v=>v===null?0:v);
   if(flow.p.some(v=>v===null)){$('#err').textContent='حدد كل الأولويات.';return}
+  const TD=temps().filter(t=>t.type==='daily');flow.t=flow.t||{};
+  if(flow.neutral)TD.forEach(t=>{if(flow.t[t.id]===undefined)flow.t[t.id]=false});
+  if(TD.some(t=>flow.t[t.id]===undefined)){$('#err').textContent='جاوب على المؤقتة.';return}
   const MD=maintList().filter(mDue);
   if(MD.some(x=>!flow.m[x.id])){$('#err').textContent='جاوب على الصيانة المستحقة.';return}
   const nos=MD.find(x=>flow.m[x.id]==='snooze'&&(flow.msr[x.id]||'').length<3);if(nos){$('#err').textContent=`اكتب ليش أجّلت "${nos.n}".`;return}
@@ -982,11 +989,13 @@ function saveDay(){
       else if(v==='snooze'){x.snCycle=x.last;x.snUntil=data.day+3;mr.snz.push({n:x.n,r:flow.msr[x.id]||''})}
       else if(!flow.neutral&&mOver(x))mr.over.push(x.n)});
     rec.maint=mr}
+  if(TD.length){rec.temps={};TD.forEach(t=>{rec.temps[t.id]=flow.t[t.id];(t.done=t.done||{})[data.day]=flow.t[t.id]})}
   data.log[data.day]=rec;
   if(lt.trim())data.letters.push({id:uid(),t:lt.trim(),day:data.day,d:40,w:3});
   data.commit=F?F.commit:'';
   activeSacs().forEach(x=>{if(flow.sac[x.id]===false)x.best=Math.max(x.best||0,sacStreak(x))});
   data.day++;
+  tempsTick();
   evalLevels();
   activeSacs().forEach(x=>{x.best=Math.max(x.best||0,sacStreak(x))});
   flow=null;save();render();
@@ -1314,6 +1323,47 @@ function levelsCard(){
         <div class="muted">الحد الأدنى ${esc(lvMin(p))}${last?' · آخر مستوى':` · بعده ${esc(lvIdeal(p))}`} · هالأسبوع ${hits} من ${R.pro} وباقي ${left} ${left===1?'يوم':'أيام'}</div></div>`}).join('')}</div>`;
 }
 
+/* ===== إضافات مؤقتة: شي روتيني أو هدف بسيط لفترة، فوق النظام الحالي ===== */
+const TEMP_MAX=3;
+const temps=()=>data.temps||(data.temps=[]);
+const tLeft=t=>t.start+t.len-data.day;
+const tDoneN=t=>Object.values(t.done||{}).filter(Boolean).length;
+function tempsTick(){const T=temps(),news=[];
+  for(let i=T.length-1;i>=0;i--){const t=T[i];if(tLeft(t)>0)continue;
+    const res=t.type==='daily'?`سويته ${tDoneN(t)} من ${t.len} يوم`:'ما خلص قبل الموعد';
+    news.push(`انتهت "${t.n}": ${res}`);(data.tempHist=data.tempHist||[]).push(Object.assign({},t,{endDay:data.day,result:res}));T.splice(i,1)}
+  if(news.length)data.tempNews={day:data.day,items:news}}
+function tempsCard(){const T=temps(),N=data.tempNews&&data.day-data.tempNews.day<=2?data.tempNews.items:[];
+  if(!T.length&&!N.length)return '';
+  return `<div class="card"><b>المؤقتة</b>${N.length?`<ul class="news">${N.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${T.length?`<ul class="list">${T.map(t=>{const el=data.day-t.start,lf=tLeft(t);
+      return `<li><span><b>${esc(t.n)}</b><br><span class="muted">${t.type==='daily'?`يومي: ${esc(t.min)} · سويته ${tDoneN(t)} من ${el} · باقي ${lf} ${lf===1?'يوم':'أيام'}`:`هدف · باقي ${lf} ${lf===1?'يوم':'أيام'}`}</span></span>
+      ${t.type==='once'?`<button class="btn ghost" data-a="tdone" data-id="${t.id}" style="flex:0 0 auto;padding:8px 14px">خلصته</button>`:''}</li>`}).join('')}</ul>`:''}</div>`}
+function tempFlowHTML(){const D=temps().filter(t=>t.type==='daily');if(!D.length)return '';
+  return `<h3 style="margin:18px 0 8px">المؤقتة</h3>${D.map(t=>{const v=flow.t?flow.t[t.id]:undefined;
+    return `<div class="card"><b>${esc(t.n)}</b><div class="muted">${esc(t.min)} · باقي ${tLeft(t)} ${tLeft(t)===1?'يوم':'أيام'}</div><div class="opts">
+      <button class="opt ${v===false?'on c':''}" data-a="tv" data-id="${t.id}" data-v="0">ما سويت</button>
+      <button class="opt ${v===true?'on':''}" data-a="tv" data-id="${t.id}" data-v="1">سويته</button></div></div>`}).join('')}`}
+function seasonChooser(){const T=temps();
+  return `<h2>شي جديد</h2>
+  <div class="card"><b>موسم جديد</b><p class="muted">أهداف وأولويات كاملة تاخذ مكان النظام الأساسي لمدة تحددها، وبعدها ترجع له.</p>
+    ${data.season?`<p class="muted">فيه موسم شغال الحين. خلّصه أول.</p>`:`<button class="btn full" data-a="snew">ابدأ موسم</button>`}</div>
+  <div class="card"><b>إضافة مؤقتة</b><p class="muted">شي واحد تضيفه فوق نظامك الحالي لفترة وينتهي: روتين يومي (مثل مذاكرة الاختبارات 14 يوم) أو هدف بسيط تخلصه قبل موعد. ما يغيّر أولوياتك ولا يأثر على الدرجة.</p>
+    ${T.length>=TEMP_MAX?`<p class="muted">عندك ${TEMP_MAX} شغالة، وهذا الحد.</p>`:`<button class="btn full" data-a="tnew">أضف شي مؤقت</button>`}</div>
+  ${T.length?`<div class="card"><b>الشغالة الحين</b><ul class="list">${T.map(t=>`<li style="display:block"><div class="row" style="align-items:center"><b>${esc(t.n)}</b><span class="muted" style="text-align:left">باقي ${tLeft(t)} يوم</span></div>
+    <details><summary class="muted">ألغِها</summary><textarea class="tcr" data-id="${t.id}" placeholder="ليش تلغيها؟"></textarea><button class="btn ghost" data-a="tcancel" data-id="${t.id}" style="margin-top:8px">ألغِ</button></details></li>`).join('')}</ul></div>`:''}
+  ${(data.tempHist||[]).length?`<div class="card"><b>اللي انتهت</b><ul class="list">${data.tempHist.slice(-10).reverse().map(t=>`<li><span><b>${esc(t.n)}</b><br><span class="muted">يوم ${t.start} لين ${t.endDay}</span></span><span class="muted">${esc(t.result)}</span></li>`).join('')}</ul></div>`:''}
+  <button class="btn ghost" data-a="home">رجوع</button><p class="muted" id="err"></p>`}
+function tempForm(){
+  return `<h2>إضافة مؤقتة</h2><p class="muted">بعد ما تبدأ ما تتعدّل، بس تقدر تلغيها بسبب.</p>
+  <div class="card"><label for="tn">وش هو؟</label><input id="tn" placeholder="مثلاً: مذاكرة الاختبارات">
+    <label for="tty">النوع</label><select id="tty"><option value="daily">روتين يومي</option><option value="once">هدف أخلصه مرة وحدة</option></select>
+    <label for="tmn">وش المطلوب كل يوم؟ (للروتين اليومي)</label><input id="tmn" placeholder="مثلاً: ساعة مذاكرة">
+    <label for="tln">المدة (بالأيام)</label><input id="tln" type="number" min="1" max="120" value="14">
+    <div class="opts" style="margin-top:8px">${[3,7,14,21,30].map(n=>`<button class="opt" data-a="tlq" data-v="${n}">${n}</button>`).join('')}</div>
+    <label for="twy">ليش؟ (اختياري)</label><input id="twy"></div>
+  <div class="row"><button class="btn ghost" data-a="goseason">رجوع</button><button class="btn" data-a="tsave">ابدأ</button></div><p class="muted" id="err"></p>`}
+
 /* ===== الصيانة: أشياء دورية مو يومية (تروش، حلاقة...) ===== */
 const MAINT_DEF=[{n:'تروش',every:2,imp:true},{n:'حلاقة الشعر',every:21,imp:true},{n:'قص الأظافر',every:7,imp:false},{n:'تغيير الشراشف',every:14,imp:false}];
 const MPEN=3,MPEN_MAX=2;
@@ -1618,7 +1668,26 @@ document.addEventListener('click',e=>{
     const why=$('#why').value.trim();if(!why)return err('اكتب وش عدّلت وليش.');
     mergeLv(data.base.prios,f.prios);Object.assign(data.base,{goals:f.goals,prios:f.prios,rules:f.rules,maint:M,prioChangedDay:data.day});
     data.changes.push({day:data.day,what:'تعديل الأهداف والأولويات',reason:why});data.ideas=[];edit=null;save();render()}
-  if(a==='goseason'){view='season';render()}
+  if(a==='goseason'){view='season';edit=null;render();window.scrollTo(0,0)}
+  if(a==='snew'){edit='newseason';render();window.scrollTo(0,0)}
+  if(a==='tnew'){edit='newtemp';render();window.scrollTo(0,0)}
+  if(a==='tlq'){const i=$('#tln');if(i){i.value=b.dataset.v;i.dispatchEvent(new Event('input',{bubbles:true}))}}
+  if(a==='tsave'){const n=$('#tn').value.trim(),type=$('#tty').value,mn=$('#tmn').value.trim(),len=Math.round(+$('#tln').value);
+    if(!n)return err('اكتب وش هو.');if(type==='daily'&&!mn)return err('اكتب وش المطلوب كل يوم.');
+    if(!(len>=1&&len<=120))return err('المدة من 1 لين 120 يوم.');if(temps().length>=TEMP_MAX)return err(`الحد ${TEMP_MAX}.`);
+    temps().push({id:uid(),n,type,min:type==='daily'?mn:'',len,start:data.day,why:$('#twy').value.trim(),done:{}});
+    data.changes.push({day:data.day,what:`إضافة مؤقتة: ${n} (${len} يوم)`,reason:$('#twy').value.trim()||'—'});
+    view='home';edit=null;save();render();window.scrollTo(0,0)}
+  if(a==='tdone'){const T=temps(),i=T.findIndex(t=>t.id===b.dataset.id);if(i<0)return;const t=T[i];
+    (data.tempHist=data.tempHist||[]).push(Object.assign({},t,{endDay:data.day,doneAt:data.day,result:'خلصته ✓'}));T.splice(i,1);
+    data.tempNews={day:data.day,items:[`خلصت "${t.n}" ✓`]};save();render()}
+  if(a==='tcancel'){const T=temps(),i=T.findIndex(t=>t.id===b.dataset.id);if(i<0)return;
+    const r=((document.querySelector(`.tcr[data-id="${b.dataset.id}"]`)||{}).value||'').trim();if(r.length<5)return err('اكتب ليش تلغيها.');
+    const t=T[i];(data.tempHist=data.tempHist||[]).push(Object.assign({},t,{endDay:data.day,result:'انلغت'}));T.splice(i,1);
+    data.changes.push({day:data.day,what:`ألغيت المؤقتة: ${t.n}`,reason:r});save();render()}
+  if(a==='tv'){flow.t=flow.t||{};flow.t[b.dataset.id]=b.dataset.v==='1';
+    document.querySelectorAll('.msr').forEach(i=>{flow.msr[i.dataset.id]=i.value.trim()});
+    flow.note=($('#nt')||{}).value??flow.note;const l=$('#lt');if(l)flow.letter=l.value;render()}
   if(a==='dsel'){document.querySelectorAll('.dy.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
     const d=+b.dataset.d,r=data.log[d],box=$('#dinfo');if(!box)return;
     if(d===data.day){box.textContent='اليوم: ما سجّلته للحين.';return}
