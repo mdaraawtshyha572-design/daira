@@ -704,13 +704,19 @@ function systemView(){
   ${data.changes.length?`<div class="card"><b>سجل التعديلات</b><ul class="list">${data.changes.slice().reverse().map(c=>`<li style="display:block"><b>يوم ${c.day}: ${esc(c.what)}</b><div class="muted">${esc(c.reason)}</div></li>`).join('')}</ul></div>`:''}`;
 }
 
+let seasonPreset=null;
 function seasonSetupView(){
   if(data.season)return `<h2>فيه موسم شغال</h2><p class="muted">خلّصه أول.</p>`;
+  const P=seasonPreset;
   return `<h2>موسم جديد</h2>
-  <p class="muted">موسم له أهداف معينة ومدة محددة. أولوياته تاخذ مكان أولويات النظام الأساسي لين يخلص، والأساس يبقى نفسه. وبعد ما تبدأ، ينقفل.</p>
-  <div class="card"><label for="sn">اسم الموسم</label><input id="sn" placeholder="مثلاً: موسم اللعبة">
-    <label for="sl">المدة</label><select id="sl"><option value="30">30 يوم</option><option value="60">60 يوم</option><option value="90">90 يوم</option></select></div>
-  ${ideasBox()}${sysForm({goals:[],prios:[]},'season')}
+  <p class="muted">موسم له أهداف معينة ومدة محددة. أولوياته وصيانته تاخذ مكان اللي في النظام الأساسي لين يخلص، والأساس يبقى نفسه. وبعد ما تبدأ، ينقفل.</p>
+  <div class="card"><label for="sn">اسم الموسم</label><input id="sn" placeholder="مثلاً: موسم اللعبة" value="${P?esc(P.name):''}">
+    <label for="sl">المدة (بالأيام)</label><input id="sl" type="number" min="3" max="365" value="${P?esc(P.len):30}">
+    <div class="opts" style="margin-top:8px">${[14,30,45,60,90].map(n=>`<button class="opt" data-a="slq" data-v="${n}">${n}</button>`).join('')}</div></div>
+  <div class="card"><b>تبدأ من النظام الأساسي؟</b><p class="muted">ينسخ أهدافك وأولوياتك بمستوياتها وقواعد التدرج والصيانة، وبعدها تعدّل أو تضيف اللي تبي.</p>
+    <button class="btn ghost full" data-a="scopy">${P?'انسخ من جديد':'انسخ كل شي من النظام الأساسي'}</button></div>
+  ${ideasBox()}${sysForm(P?{goals:P.goals,prios:P.prios,rules:P.rules}:{goals:[],prios:[]},'season')}
+  ${maintForm(P?P.maint:maintList())}
   <div class="row"><button class="btn ghost" data-a="home">رجوع</button><button class="btn" data-a="seasonbegin">ابدأ الموسم 🔒</button></div><p class="muted" id="err"></p>`;
 }
 
@@ -1311,7 +1317,7 @@ function levelsCard(){
 /* ===== الصيانة: أشياء دورية مو يومية (تروش، حلاقة...) ===== */
 const MAINT_DEF=[{n:'تروش',every:2,imp:true},{n:'حلاقة الشعر',every:21,imp:true},{n:'قص الأظافر',every:7,imp:false},{n:'تغيير الشراشف',every:14,imp:false}];
 const MPEN=3,MPEN_MAX=2;
-const maintList=()=>(data.base&&data.base.maint)||[];
+const maintList=()=>(data.season&&data.season.maint)||(data.base&&data.base.maint)||[];
 const mSince=x=>data.day-(x.last==null?data.day:x.last);
 const mSnoozed=x=>x.snUntil!=null&&x.snUntil>data.day;
 const mDue=x=>!mSnoozed(x)&&mSince(x)>=x.every;
@@ -1628,8 +1634,13 @@ document.addEventListener('click',e=>{
   if(a==='go'){view=b.dataset.v;edit=null;profEdit=false;render();window.scrollTo(0,0)}
   if(a==='period'){pPeriod=b.dataset.v==='all'?'all':+b.dataset.v;render()}
   if(a==='home'){view='home';render()}
-  if(a==='seasonbegin'){const f=readForm();if(typeof f==='string')return err(f);
-    data.season={name:$('#sn').value.trim()||'موسم',len:+$('#sl').value,goals:f.goals,prios:f.prios,rules:f.rules,startDay:data.day,start:Date.now()};
+  if(a==='slq'){const i=$('#sl');if(i){i.value=b.dataset.v;i.dispatchEvent(new Event('input',{bubbles:true}))}}
+  if(a==='scopy'){const B=data.base,cl=x=>JSON.parse(JSON.stringify(x));
+    seasonPreset={name:(($('#sn')||{}).value||''),len:(($('#sl')||{}).value||30),goals:cl(B.goals),prios:cl(B.prios),rules:cl(B.rules||{}),maint:cl(maintList())};
+    render();window.scrollTo(0,0)}
+  if(a==='seasonbegin'){const f=readForm();if(typeof f==='string')return err(f);const M=readMaint();if(typeof M==='string')return err(M);
+    const len=Math.round(+$('#sl').value);if(!(len>=3&&len<=365))return err('مدة الموسم لازم تكون من 3 لين 365 يوم.');
+    data.season={name:$('#sn').value.trim()||'موسم',len,goals:f.goals,prios:f.prios,rules:f.rules,maint:M,startDay:data.day,start:Date.now()};seasonPreset=null;
     data.season.prios.forEach(p=>{const o=data.base.prios.find(x=>x.n===p.n);if(o)carryLevel(o,p)});
     view='home';save();render()}
   if(a==='sacadd'){const sc=b.dataset.scope,n=$('#san-'+sc).value.trim(),why=$('#saw-'+sc).value.trim();if(!n)return;
@@ -1646,6 +1657,8 @@ document.addEventListener('click',e=>{
   if(a==='endseason'){const keep=[...document.querySelectorAll('.keepsac:checked')].map(c=>c.dataset.id);
     (data.season.sacs||[]).filter(x=>keep.includes(x.id)).forEach(x=>{data.base.sacs=data.base.sacs||[];data.base.sacs.push(x);data.changes.push({day:data.day,what:`تضحية الموسم صارت دائمة: ${x.n}`,reason:'نهاية الموسم'})});
     data.season.prios.forEach(p=>{const o=data.base.prios.find(x=>x.n===p.n);if(o&&isLv(p)&&isLv(o)){const was=o.lv.cur;carryLevel(p,o);if(o.lv.cur<was)o.lv.cur=was}});
+    (data.season.maint||[]).forEach(x=>{const o=(data.base.maint||[]).find(i=>i.id===x.id)||(data.base.maint||[]).find(i=>i.n===x.n);
+      if(o){o.last=x.last;o.snUntil=x.snUntil;o.snCycle=x.snCycle}});
     data.history.push(data.season);data.season=null;save();render()}
   if(a==='start')startFlow();
   if(a==='psopen'){const bar=b.closest('.psbar');bar.innerHTML=`<input id="psc" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="psgo">تعبئة</button><span class="muted" id="psm"></span>`;setTimeout(()=>{const i=$('#psc');if(i)i.focus()},50)}
