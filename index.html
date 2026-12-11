@@ -792,7 +792,7 @@ function baseSetupView(){
 function homeView(){
   const s=data.season,sys=cur();
   const last=data.log[data.day-1];
-  const lastTxt=last?`<span class="pill ${last.sleep?'ok':'bad'}">النوم ${last.sleep?'✓':'✗'}</span><span class="pill ${last.teeth?'ok':'bad'}">الأسنان ${last.teeth?'✓':'✗'}</span>${last.schoolDay?`<span class="pill ${last.school?'ok':'bad'}">المدرسة ${last.school?'✓':'✗'}</span>`:''}`:'';
+  const lastTxt=last?`${last.wakeP&&last.bed?'<span class="pill">النوم ⏳</span>':`<span class="pill ${last.sleep?'ok':'bad'}">النوم ${last.sleep?'✓':'✗'}</span>`}<span class="pill ${last.teeth?'ok':'bad'}">الأسنان ${last.teeth?'✓':'✗'}</span>${last.schoolDay?`<span class="pill ${last.school?'ok':'bad'}">المدرسة ${last.school?'✓':'✗'}</span>`:''}`:'';
   const top=`<div class="today"><div class="mode">${s?`موسم ${esc(s.name)}`:'النظام الأساسي'}</div>
     <div class="dn">${s?seasonDay():data.day}</div><div class="sub">${s?`من ${s.len} يوم`:'يوم'}</div>
     ${lastTxt?`<div class="found">${lastTxt}</div>`:''}</div>
@@ -811,7 +811,7 @@ function homeView(){
         if(r.neutral)return `<li><span class="dd">${d}<small>يوم</small></span><span class="mid2"><span class="st none">محايد: ${NEUTRAL_TXT[r.neutral.kind]}</span>${fb(r.sleep,'النوم')}${fb(r.teeth,'الأسنان')}</span><span class="dsc">—<small>الدرجة</small></span></li>`;
         const k=rate(r),br=r.sac?Object.values(r.sac).filter(v=>v===false).length:0;
         return `<li><span class="dd">${d}<small>يوم</small></span>
-          <span class="mid2"><span class="st ${k}">${RATE_TXT[k]}</span>${fb(r.sleep,'النوم')}${fb(r.teeth,'الأسنان')}${r.schoolDay?fb(r.school,'المدرسة'):''}${br?`<span class="fb bad">كسر تضحية</span>`:''}${r.maint&&r.maint.over&&r.maint.over.length?`<span class="fb bad">صيانة متأخرة</span>`:''}</span>
+          <span class="mid2"><span class="st ${k}">${RATE_TXT[k]}</span>${r.wakeP&&r.bed?'<span class="fb">النوم ⏳</span>':fb(r.sleep,'النوم')}${fb(r.teeth,'الأسنان')}${r.schoolDay?fb(r.school,'المدرسة'):''}${br?`<span class="fb bad">كسر تضحية</span>`:''}${r.maint&&r.maint.over&&r.maint.over.length?`<span class="fb bad">صيانة متأخرة</span>`:''}</span>
           <span class="dsc">${score(r)}<small>الدرجة</small></span></li>`}).join('')}
     </ul>
     ${data.day>8?`<button class="btn ghost more14" data-a="tog14">${show14?'اعرض آخر 7 بس':'اعرض آخر 14 يوم'}</button>`:''}</div>`;
@@ -823,7 +823,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})(),
+    start:wakeCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})(),
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
     <button data-a="go" data-v="progress"><b>${a7==null?'—':Math.round(a7)}</b><span>معدل آخر 7 أيام</span></button>
@@ -1056,9 +1056,9 @@ function boardView(){
     <div class="row" style="margin-top:6px">${tieSel('mtie',x.id,x.tie)}${wSel('mw',x.id,x.w)}</div>
     <div class="row" style="align-items:center;margin-top:6px"><label style="margin:0">ثواني في الريكفري</label><input type="number" min="5" step="5" class="md" data-id="${esc(x.id)}" value="${x.d}" style="max-width:90px">
     </div>
-    ${x.type==='video'?`<div class="row" style="align-items:center;margin-top:8px"><div><label>السرعة</label><select class="mrate" data-id="${esc(x.id)}">${[.5,.6,.7,.8,.85,.9,1,1.25,1.5].map(r=>`<option value="${r}" ${(x.rate||1)==r?'selected':''}>${r===1?'عادي':r+'×'}</option>`).join('')}</select></div>
-      <div><label>العمق (${x.depth||0}%)</label><input type="range" class="mdepth" data-id="${esc(x.id)}" min="0" max="100" step="5" value="${x.depth||0}"></div></div>
-      <p class="muted" style="margin:4px 0 0;font-size:12px">العمق يضيف صدى وثقل للصوت، ولو المقطع أبطأ من العادي يصير الصوت أغلظ.</p>`:''}
+    ${x.type==='video'?`<div class="row" style="align-items:center;margin-top:8px"><div><label>السرعة</label><select class="mrate" data-id="${esc(x.id)}">${[.5,.6,.7,.8,.85,.9,1,1.25,1.5].map(r=>`<option value="${r}" ${fxOf(x.id).rate==r?'selected':''}>${r===1?'عادي':r+'×'}</option>`).join('')}</select></div>
+      <div><label>طبقة الصوت (${pLbl(fxOf(x.id).pitch)})</label><input type="range" class="mpitch" data-id="${esc(x.id)}" min="-8" max="4" step="1" value="${fxOf(x.id).pitch}"></div></div>
+      <p class="muted" style="margin:4px 0 0;font-size:12px">السرعة ما تغيّر الصوت. طبقة الصوت لحالها: يسار أغلظ وأعمق، يمين أحدّ، والنص عادي.</p>`:''}
     <button class="btn ghost full" data-a="mdel" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" style="margin-top:10px;color:var(--coral)">حذف من اللوحة</button></div>`;
   const L=allMedia();
   return `<h2>لوحة الأهداف</h2>
@@ -1087,7 +1087,7 @@ function dataView(){
 }
 
 /* ===== التسجيل اليومي ===== */
-function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null};render()}
+function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;render()}
 
 const activeSacs=()=>[...(data.base.sacs||[]),...((data.season&&data.season.sacs)||[])];
 function sacStreak(x){let n=0;for(let d=data.day-1;d>=x.start;d--){const r=data.log[d];if(r&&r.sac&&r.sac[x.id]===false)break;n++}return n}
@@ -1118,7 +1118,7 @@ function nextRec(){
 }
 /* المحتوى المربوط بالنوم أو الأسنان أو المدرسة يطلع بس لو هذا اللي خربته */
 const fOK=(x,M)=>!x.f||String(x.f).split(',').some(t=>M.includes(t));
-const brokeNow=()=>[flow.sleep===false&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
+const brokeNow=()=>[(flow.sleep===false||Object.values(flow.wc||{}).includes(false)||data.wakeMiss)&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
 function buildRecovery(){
   const level=Math.min(3,missStreak()+1);
   const steps=[],M=brokeNow();
@@ -1141,7 +1141,7 @@ function buildRecovery(){
   return {type:'found',level,steps,i:0,t0:Date.now(),reason:'',answers:[],commit:'',f:M};
 }
 
-const foundReady=()=>flow.sleep!==null&&flow.teeth!==null&&(!schoolOn()||!flow.schoolDay||flow.school!==null);
+const foundReady=()=>flow.sleep!==null&&(flow.wpend||[]).every(d=>flow.wc[d]!=null)&&flow.teeth!==null&&(!schoolOn()||!flow.schoolDay||flow.school!==null);
 function stepsBar(cur){
   const S=['found',...(activeSacs().length?['sac']:[]),'prios'],T={found:'الأساس',sac:'التضحيات',prios:'الأولويات'};
   const ci=S.indexOf(cur);
@@ -1153,9 +1153,13 @@ function flowView(){
     const yn=(f,v,c)=>`<button class="opt ${flow[f]===v?'on'+(v?'':' c'):''}" data-a="yn" data-f="${f}" data-v="${v?1:0}">${c}</button>`;
     return `${stepsBar('found')}<h2>الأساس</h2><p class="muted">جاوب بصدق. الصدق هنا أهم من النتيجة.</p>
     ${flow.neutral?`<div class="card" style="border-color:var(--sand)"><b>يوم محايد: ${NEUTRAL_TXT[flow.neutral.kind]}</b><div class="muted">${esc(flow.neutral.txt)}</div><button class="btn ghost" data-a="ncancel" style="margin-top:10px">ألغِ اليوم المحايد</button></div>`:''}
-    ${hasWin()?`<div class="card"><b>النوم</b>
+    ${(flow.wpend||[]).length?`<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${flow.wpend.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt ${flow.wc[d]===true?'on':''}" data-a="wcf" data-d="${d}" data-v="1">إيه</button><button class="opt ${flow.wc[d]===false?'on c':''}" data-a="wcf" data-d="${d}" data-v="0">لا</button></div>`).join('')}</div>`:''}
+    ${winV2()&&!flow.wakeNow?`<div class="card"><b>النوم</b>
+      <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
+      <p class="muted" style="margin:10px 0 0">الاستيقاظ ما ينسأل هنا. بعد ما تقوم يطلع لك "تأكيد الاستيقاظ" في الصفحة الرئيسية، وتأكده متى ما تبي: أول ما تصحى أو آخر اليوم. ولازم تأكده قبل تسجيل اليوم الجاي.</p></div>`
+    :hasWin()?`<div class="card"><b>النوم</b>
       <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}`:`قبل ${t12(bedLim())}`}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
-      <div style="margin-top:12px">قمت صباح ${DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}`:`قبل ${t12(wakeLim())}`}؟</div><div class="opts">${yn('wake',true,'إيه')}${yn('wake',false,'لا')}</div></div>`
+      <div style="margin-top:12px">قمت صباح ${flow.wakeNow?wakeDay({date:flow.date}):DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}`:`قبل ${t12(wakeLim())}`}؟</div><div class="opts">${yn('wake',true,'إيه')}${yn('wake',false,'لا')}</div></div>`
     :`<div class="card"><b>نمت في وقتك (${esc(data.base.sleepAt)})؟</b><div class="opts">${yn('sleep',true,'إيه')}${yn('sleep',false,'لا')}</div></div>`}
     <div class="card"><b>فرّشت أسنانك؟</b><div class="opts">${yn('teeth',true,'إيه')}${yn('teeth',false,'لا')}</div></div>
     ${schoolOn()?`<div class="card"><b>اليوم يوم دراسة؟</b><div class="opts">${yn('schoolDay',true,'إيه')}${yn('schoolDay',false,'لا، إجازة')}</div>
@@ -1258,7 +1262,9 @@ function saveDay(){
   if(MD.some(x=>!flow.m[x.id])){$('#err').textContent='جاوب على الصيانة المستحقة.';return}
   const nos=MD.find(x=>flow.m[x.id]==='snooze'&&(flow.msr[x.id]||'').length<3);if(nos){$('#err').textContent=`اكتب ليش أجّلت "${nos.n}".`;return}
   if(flow.date)data.lastLogDate=flow.date;
-  const rec={date:flow.date||null,bed:flow.bed,wake:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};
+  Object.entries(flow.wc||{}).forEach(([d,v])=>wakeSet(+d,v));data.wakeMiss=false;
+  const wP=winV2()&&!flow.wakeNow;
+  const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;
   const F=flow.recDone.found,S=flow.recDone.sac;
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
   if(F)rec.rec={level:F.level,reason:F.reason,answers:F.answers};
@@ -1627,7 +1633,7 @@ function sndUnlock(){const c=actx();if(!c)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   if(!sndCfg().mute){if(SND.el)SND.el.pause()}
   else if(!SND.el){try{const a=document.createElement('audio');a.src=silentWav();a.loop=true;a.setAttribute('playsinline','');a.volume=.01;SND.el=a}catch(e){}}
-  if(sndCfg().mute&&SND.el&&SND.el.paused){const pr=SND.el.play();if(pr&&pr.catch)pr.catch(()=>{})}
+  if(sndCfg().mute&&SND.el&&SND.el.paused&&!vidPlaying()){const pr=SND.el.play();if(pr&&pr.catch)pr.catch(()=>{})}
   if(!SND.unlocked){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}SND.unlocked=true}}
 function noiseBuf(){if(SND.nb)return SND.nb;const c=SND.ctx,b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);
   let last=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;d[i]=w}return SND.nb=b}
@@ -1683,7 +1689,7 @@ const sndGesture=e=>{const C=sndCfg();if(!C.amb&&!C.click)return;sndUnlock();
 ['touchend','click','pointerup'].forEach(ev=>document.addEventListener(ev,sndGesture,true));
 document.addEventListener('pointerdown',e=>{const C=sndCfg();if(!C.click)return;
   if(e.target.closest&&e.target.closest('button,.opt,.go,summary,[data-a]')){sndUnlock();clickSnd()}},true);
-document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.visibilityState==='hidden'){SND.ctx.suspend();if(SND.el)SND.el.pause()}else if(sndCfg().amb||sndCfg().click){SND.ctx.resume();if(SND.el&&sndCfg().amb){const p=SND.el.play();if(p&&p.catch)p.catch(()=>{})}}});
+document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.visibilityState==='hidden'){SND.ctx.suspend();if(SND.el)SND.el.pause()}else{SND.ctx.resume();if(SND.el&&sndCfg().amb&&sndCfg().mute&&!vidPlaying()){const p=SND.el.play();if(p&&p.catch)p.catch(()=>{})}}});
 function soundView(){const C=sndCfg();
   return `<h2>الأصوات</h2><p class="muted">أصوات طبيعة هادية تشتغل بالخلفية، وتتغير لحالها كل كم دقيقة. كلها تنصنع داخل التطبيق، فما تاخذ نت. والإعداد لهذا الجهاز بس.</p>
   <div class="card"><label class="chk"><input type="checkbox" id="sndamb" ${C.amb?'checked':''}> أصوات الطبيعة</label>
@@ -1695,24 +1701,45 @@ function soundView(){const C=sndCfg();
     <label class="chk"><input type="checkbox" id="sndmute" ${C.mute?'checked':''}> يشتغل حتى لو الجوال على الصامت</label>
     <p class="muted" style="margin-bottom:0">في الآيفون زر الصامت يكتم أصوات التطبيق. فعّل هذا الخيار لو تبيها تشتغل حتى وهو صامت، مثل تطبيقات الموسيقى.</p></div>`}
 
-/* ===== مقاطع اللوحة: السرعة والعمق (صدى + ثقل) ===== */
+/* ===== مقاطع اللوحة: السرعة وطبقة الصوت (Pitch) =====
+   السرعة من المتصفح نفسه مع الحفاظ على الطبقة، والطبقة بمغيّر طبقة بخطوط تأخير (بدون تغيير السرعة) */
 const FXN=new WeakMap();
-function revBuf(c){if(SND.rev)return SND.rev;const len=c.sampleRate*2.6,b=c.createBuffer(2,len,c.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}return SND.rev=b}
-function fxNodes(v){if(FXN.has(v))return FXN.get(v);const c=actx();if(!c)return null;
-  try{const src=c.createMediaElementSource(v),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),low=c.createBiquadFilter();
-    low.type='lowshelf';low.frequency.value=220;conv.buffer=revBuf(c);
-    src.connect(low);low.connect(dry);dry.connect(c.destination);low.connect(conv);conv.connect(wet);wet.connect(c.destination);
-    const n={dry,wet,low};FXN.set(v,n);return n}catch(e){FXN.set(v,null);return null}}
+const pLbl=p=>p===0?'عادي':p<0?`أغلظ ${-p}`:`أحدّ ${p}`;
+function jungle(c){const bt=.1,ft=.05,dt=.1,sr=c.sampleRate,len=Math.floor(bt*sr),fl=Math.floor(ft*sr);
+  const mk=f=>{const b=c.createBuffer(1,len,sr),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=f(i);return b};
+  const dn=mk(i=>i/len),upB=mk(i=>(len-i)/len),fd=mk(i=>i<fl?Math.sqrt(i/fl):i>=len-fl?Math.sqrt(1-(i-(len-fl))/fl):1);
+  const src=b=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;return s},G=v=>{const g=c.createGain();g.gain.value=v;return g};
+  const input=G(1),output=G(1),m1=src(dn),m2=src(dn),m3=src(upB),m4=src(upB),g1=G(1),g2=G(1),g3=G(0),g4=G(0),mg1=G(0),mg2=G(0);
+  const d1=c.createDelay(1),d2=c.createDelay(1),f1=src(fd),f2=src(fd),x1=G(0),x2=G(0);
+  m1.connect(g1);m2.connect(g2);m3.connect(g3);m4.connect(g4);g1.connect(mg1);g3.connect(mg1);g2.connect(mg2);g4.connect(mg2);
+  mg1.connect(d1.delayTime);mg2.connect(d2.delayTime);f1.connect(x1.gain);f2.connect(x2.gain);
+  input.connect(d1);input.connect(d2);d1.connect(x1);d2.connect(x2);x1.connect(output);x2.connect(output);
+  const t=c.currentTime+.05,t2=t+bt-ft;m1.start(t);m2.start(t2);m3.start(t);m4.start(t2);f1.start(t);f2.start(t2);
+  /* st أنصاف نغمات: سالب = أغلظ */
+  return {input,output,set(st){const r=Math.pow(2,st/12),up=st>0,m=up?2*(r-1):2*(1-r);
+    g1.gain.value=g2.gain.value=up?0:1;g3.gain.value=g4.gain.value=up?1:0;
+    mg1.gain.setTargetAtTime(.5*dt*m,c.currentTime,.01);mg2.gain.setTargetAtTime(.5*dt*m,c.currentTime,.01)}}}
+function fxNodes(v){if(FXN.has(v))return FXN.get(v);const c=SND.ctx;if(!c||c.state!=='running')return null;
+  try{const s=c.createMediaElementSource(v),dry=c.createGain(),wet=c.createGain(),j=jungle(c);
+    s.connect(dry);dry.connect(c.destination);s.connect(j.input);j.output.connect(wet);wet.connect(c.destination);
+    const n={dry,wet,j};FXN.set(v,n);return n}catch(e){FXN.set(v,null);return null}}
 const mediaById=id=>allMedia().find(x=>x.id===id);
-function applyFx(v){const x=mediaById(v.dataset.mid);if(!x)return;const rate=+x.rate||1,dep=(+x.depth||0)/100;
-  v.playbackRate=rate;v.defaultPlaybackRate=rate;const pp=!(dep>0&&rate<1);
-  ['preservesPitch','webkitPreservesPitch','mozPreservesPitch'].forEach(k=>{if(k in v)v[k]=pp});
-  if(dep>0||FXN.has(v)){const n=fxNodes(v);if(n){n.wet.gain.value=dep*.9;n.dry.gain.value=1-dep*.35;n.low.gain.value=dep*12}}}
-function applyAllFx(){document.querySelectorAll('video[data-mid]').forEach(v=>{const x=mediaById(v.dataset.mid);if(!x)return;
-  v.playbackRate=+x.rate||1;v.defaultPlaybackRate=+x.rate||1})}
-document.addEventListener('play',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid){sndUnlock&&(+(mediaById(v.dataset.mid)||{}).depth>0)&&sndUnlock();applyFx(v)}},true);
-document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid)v.playbackRate=+(mediaById(v.dataset.mid)||{}).rate||1},true);
+/* الإعدادات تنحفظ في البيانات الخفيفة، مو مع ملف المقطع (إعادة حفظ الفيديو كامل كانت تعلّق الجوال) */
+const fxOf=id=>{const x=mediaById(id)||{},o=(data.mfx||{})[id]||{};return {rate:+(o.rate!=null?o.rate:x.rate)||1,pitch:Math.max(-8,Math.min(4,Math.round(+o.pitch||0)))}};
+function fxSet(id,f,v){if(!data.mfx)data.mfx={};data.mfx[id]=Object.assign({},data.mfx[id],{[f]:v});save()}
+const vidPlaying=()=>[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended);
+function applyFx(v){if(!v.dataset.mid)return;const F=fxOf(v.dataset.mid),rate=F.rate,p=F.pitch;
+  if(v.playbackRate!==rate)v.playbackRate=rate;v.defaultPlaybackRate=rate;
+  ['preservesPitch','webkitPreservesPitch','mozPreservesPitch'].forEach(k=>{if(k in v&&v[k]!==true)v[k]=true});
+  const set=n=>{if(!n)return;n.j.set(p);n.dry.gain.value=p?0:1;n.wet.gain.value=p?1:0};
+  if(FXN.has(v)){set(FXN.get(v));if(SND.ctx&&SND.ctx.state!=='running')SND.ctx.resume();return}
+  if(!p)return;const c=actx();if(!c)return;
+  /* ما نربط الصوت إلا والمحرك شغّال فعلاً، وإلا المقطع يوقف */
+  if(c.state==='running')set(fxNodes(v));else{const pr=c.resume();if(pr&&pr.then)pr.then(()=>{if(c.state==='running')set(fxNodes(v))}).catch(()=>{})}}
+function applyAllFx(){document.querySelectorAll('video[data-mid]').forEach(v=>{const r=fxOf(v.dataset.mid).rate;v.playbackRate=r;v.defaultPlaybackRate=r})}
+document.addEventListener('play',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid)applyFx(v)},true);
+document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid)v.playbackRate=fxOf(v.dataset.mid).rate},true);
+['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(SND.ctx&&SND.ctx.state!=='running')SND.ctx.resume()},true));
 
 /* ===== نافذة النوم ووقت تسجيل اليوم ===== */
 const tmin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0)};
@@ -1732,6 +1759,14 @@ function logState(){const W=data.base&&data.base.logWin;
   if(!d)return {open:false,msg:`تسجيل اليوم يفتح الساعة ${t12(W.from)}`};
   const k=dkey(d);if(data.lastLogDate===k)return {open:false,done:true,msg:`سجّلت يومك ✓ · الجاي يفتح ${t12(W.from)}`};
   return {open:true,date:k,wd:d.getDay(),late:F>T&&t<T}}
+/* الاستيقاظ يتأكد بعدين: تسجيل اليوم فيه دخول الفراش، والقيام تأكده بعد ما تصحى */
+const wakeAt=r=>{if(!r||!r.date)return 0;const [y,m,d]=r.date.split('-').map(Number),w=tmin(data.base.wake);return new Date(y,m-1,d+1,Math.floor(w/60),w%60).getTime()};
+const wakePend=()=>winV2()?Object.keys(data.log).map(Number).sort((a,b)=>a-b).filter(d=>data.log[d]&&data.log[d].wakeP):[];
+const wakeReady=d=>Date.now()>=wakeAt(data.log[d]);
+const wakeDay=r=>r&&r.date?DAYN[new Date(wakeAt(r)).getDay()]:'';
+function wakeSet(d,v){const r=data.log[d];if(!r||!r.wakeP)return;r.wake=v;r.sleep=!!(r.bed&&v);delete r.wakeP;if(!v&&!r.neutral)data.wakeMiss=true}
+function wakeCard(){const P=wakePend().filter(wakeReady);if(!P.length)return '';
+  return `<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${P.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt" data-a="wakec" data-d="${d}" data-v="1">إيه</button><button class="opt" data-a="wakec" data-d="${d}" data-v="0">لا</button></div>`).join('')}</div>`}
 function sleepWinForm(b,title,note){const W=b.logWin||{from:'20:00',to:'12:00'},g=b.grace||0;
   const bf=b.sleepAt||'22:30',bt=b.bedTo||tstr(tmin(bf)+(g||30)),wf=b.wake||'06:30',wt=b.wakeTo||tstr(tmin(wf)+(g||30));
   return `<h2>${title}</h2>${note?`<p class="muted">${note}</p>`:''}
@@ -2121,6 +2156,7 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
+  if(e.target.classList.contains('mpitch')){const l=e.target.parentNode.querySelector('label');if(l)l.textContent=`طبقة الصوت (${pLbl(+e.target.value)})`}
   if(['swb','swb2','sww','sww2'].includes(e.target.id))swExplain();
   if(e.target.id==='sndvol'){const v=+e.target.value/100;sndSet({vol:v});if(SND.master)SND.master.gain.setTargetAtTime(v,SND.ctx.currentTime,.05)}
   if(e.target.classList.contains('colin')&&e.target.dataset.s===themeNow()){const sk=e.target.dataset.s;applyColors(sk,Object.assign({},(ui().colors||{})[sk]||{},{[e.target.dataset.k]:e.target.value}));themeApplied=null}if(e.target.id==='vt')ventDraft=e.target.value});
@@ -2151,9 +2187,9 @@ document.addEventListener('change',async e=>{
     render();const m=$('#mmsg');if(m)m.textContent=`انضاف ${n}`+(big?` · ${big} أكبر من 80 ميقا وما انضاف`:'');return}
   if(t.classList.contains('mtie'))return mediaUpdate(t.dataset.id,kindOf(t.dataset.id),'tie',t.value);
   if(t.classList.contains('mw'))return mediaUpdate(t.dataset.id,kindOf(t.dataset.id),'w',+t.value);
-  if(t.classList.contains('mrate')||t.classList.contains('mdepth')){const f=t.classList.contains('mrate')?'rate':'depth',v=+t.value;await mediaUpdate(t.dataset.id,'m',f,v);
+  if(t.classList.contains('mrate')||t.classList.contains('mpitch')){const f=t.classList.contains('mrate')?'rate':'pitch',v=+t.value;fxSet(t.dataset.id,f,v);
     const vid=t.closest('.card').querySelector('video[data-mid]');if(vid)applyFx(vid);
-    if(f==='depth'){const l=t.parentNode.querySelector('label');if(l)l.textContent=`العمق (${v}%)`}return}
+    if(f==='pitch'){const l=t.parentNode.querySelector('label');if(l)l.textContent=`طبقة الصوت (${pLbl(v)})`}return}
   if(t.classList.contains('md')){const v=+t.value;if(v>=5)return mediaUpdate(t.dataset.id,kindOf(t.dataset.id),'d',Math.round(v));return}
   if(t.classList.contains('mcap'))return mediaUpdate(t.dataset.id,t.dataset.kind,'cap',t.value.trim());
   if(t.dataset.cfg){const v=+t.value;if(isNaN(v)||v<0)return;
@@ -2313,10 +2349,12 @@ document.addEventListener('click',e=>{
   if(a==='ncancel'){flow.neutral=null;flow.trend=detectTrend();render()}
   if(a==='cancel'){flow=null;render()}
   if(a==='yn'){flow[b.dataset.f]=b.dataset.v==='1';if(b.dataset.f==='schoolDay'&&!flow.schoolDay)flow.school=null;
-    if(b.dataset.f==='bed'||b.dataset.f==='wake')flow.sleep=flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake);render()}
+    if(b.dataset.f==='bed'||b.dataset.f==='wake')flow.sleep=winV2()&&!flow.wakeNow?flow.bed:flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake);render()}
+  if(a==='wcf'){flow.wc[b.dataset.d]=b.dataset.v==='1';render()}
+  if(a==='wakec'){wakeSet(+b.dataset.d,b.dataset.v==='1');save();render()}
   if(a==='found-next'){if(!foundReady())return;
     if(flow.neutral)flow.trend=null;
-    else if(!flow.sleep||!flow.teeth||(flow.schoolDay&&flow.school===false))flow.recQ.push('found');
+    else if(brokeNow().length)flow.recQ.push('found');
     if(activeSacs().length)flow.stage='sac';else{nextRec();save()}
     render()}
   if(a==='sacv'){flow.sac[b.dataset.id]=b.dataset.v==='1';render()}
