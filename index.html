@@ -1623,7 +1623,7 @@ const sndCfg=()=>{try{return Object.assign({amb:false,vol:.35,click:true,pick:'r
 const sndSet=o=>{try{localStorage.setItem(SND_KEY,JSON.stringify(Object.assign(sndCfg(),o)))}catch(e){}};
 const SND={ctx:null,master:null,nb:null,cur:null,curId:null,rot:null};
 function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-    SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.gain.value=sndCfg().vol;SND.master.connect(SND.ctx.destination)}
+    SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.gain.value=sndCfg().vol;SND.master.connect(SND.ctx.destination);SND.duck=SND.ctx.createGain();SND.duck.gain.value=vidPlaying()?.4:1;SND.duck.connect(SND.master)}
   if(SND.ctx.state!=='running'&&SND.ctx.resume)SND.ctx.resume();return SND.ctx}
 /* الآيفون: الصوت لازم ينفتح داخل لمسة، وزر الصامت يكتم Web Audio. نشغّل صوت صامت بعنصر audio عشان الجوال يعامله كتشغيل وسائط */
 function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
@@ -1677,7 +1677,7 @@ function ambStop(fade){const cur=SND.cur;SND.cur=null;SND.curId=null;clearTimeou
   setTimeout(()=>{try{cur.stop()}catch(e){}cur.g.disconnect()},(fade||1.5)*1000+100)}
 function ambPlay(id){if(!actx())return;const C=sndCfg();
   if(!id){const L=AMB_IDS.filter(x=>x!==SND.curId);id=C.pick!=='random'&&AMB[C.pick]?C.pick:L[Math.floor(Math.random()*L.length)]}
-  ambStop(2.5);const g=gn(0);g.connect(SND.master);const stop=AMB[id].make(g),now=SND.ctx.currentTime;g.gain.linearRampToValueAtTime(1,now+3);
+  ambStop(2.5);const g=gn(0);g.connect(SND.duck||SND.master);const stop=AMB[id].make(g),now=SND.ctx.currentTime;g.gain.linearRampToValueAtTime(1,now+3);
   SND.cur={g,stop};SND.curId=id;
   if(C.pick==='random')SND.rot=setTimeout(()=>ambPlay(),(120+Math.random()*150)*1000);
   const l=$('#sndnow');if(l)l.textContent='الحين: '+AMB[id].n}
@@ -1740,6 +1740,10 @@ function applyAllFx(){document.querySelectorAll('video[data-mid]').forEach(v=>{c
 document.addEventListener('play',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid)applyFx(v)},true);
 document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid)v.playbackRate=fxOf(v.dataset.mid).rate},true);
 ['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(SND.ctx&&SND.ctx.state!=='running')SND.ctx.resume()},true));
+/* لما يشتغل مقطع: الأصوات الطبيعية تنزل 60% بنعومة، ولما يوقف ترجع بالتدريج */
+function duckUpd(){if(!SND.ctx||!SND.duck)return;const on=vidPlaying(),g=SND.duck.gain,t=SND.ctx.currentTime;
+  g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.setTargetAtTime(on?.4:1,t,on?.35:.8)}
+['play','playing','pause','ended','emptied'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.tagName==='VIDEO')setTimeout(duckUpd,30)},true));
 
 /* ===== نافذة النوم ووقت تسجيل اليوم ===== */
 const tmin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0)};
@@ -2506,7 +2510,7 @@ window.addEventListener('blur',draftSave);
 const _render=render;
 render=function(){
   draftDirty=false;clearTimeout(draftT);
-  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx()}catch(e){}
+  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx();duckUpd()}catch(e){}
   if(flow)lsSet(FLOW_KEY,{t:Date.now(),f:flow,day:data.day});else lsSet(FLOW_KEY,null);
   if(clickPending)return;
   const o=drafts(),d=o[shown.k];if(!d)return;
