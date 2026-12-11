@@ -755,6 +755,7 @@ function render(){
   if(view==='sync')return app.innerHTML=back+syncView();
   if(view==='lock')return app.innerHTML=back+lockView();
   if(view==='theme')return app.innerHTML=back+themeView();
+  if(view==='sound')return app.innerHTML=back+soundView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
   if(view==='season')return app.innerHTML=seasonSetupView();
@@ -830,7 +831,7 @@ function homeView(){
   </div>`,
     st:{cur:fs.cur,a7:a7==null?'—':Math.round(a7),dd:dd==null?'—':(dd>0?'+':'')+dd,ddc:dd==null?'inherit':dd>=0?'var(--mint)':'var(--coral)'},
     plan:data.trend&&data.trend.plan&&data.day-data.trend.planDay<=14?`<div class="card"><div class="muted">خطتك للرجوع للمسار</div><div class="quote">${esc(data.trend.plan)}</div></div>`:'',
-    newfeat:(data.base&&!data.base.wake?`<div class="card" style="border-color:var(--sand)"><b>جديد: نافذة النوم ووقت التسجيل</b><p class="muted">بدل وقت نوم واحد: وقت تدخل فيه الفراش، ووقت تقوم فيه، مع سماح. وكمان وقت ثابت لتسجيل اليوم.</p><button class="btn ghost full" data-a="swsetup">جهّزها</button></div>`:'')+(data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:''),
+    newfeat:(data.base&&!data.base.bedTo?`<div class="card" style="border-color:var(--sand)"><b>${data.base.wake?'حدّث نافذة النوم':'جديد: نافذة النوم ووقت التسجيل'}</b><p class="muted">${data.base.wake?'صارت النافذة "من لين": نافذة لدخول الفراش ونافذة للاستيقاظ بدل السماح. التحديث مرة وحدة وبدون رمز.':'نافذة لدخول الفراش ونافذة للاستيقاظ، ووقت ثابت لتسجيل اليوم.'}</p><button class="btn ghost full" data-a="swsetup">جهّزها</button></div>`:'')+(data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:''),
     temps:tempsCard(),maint:maintCard(),levels:levelsCard(),days:daysCard,
     strip:daysStrip(),
     commit:data.commit?`<div class="card"><div class="muted">وعدك لنفسك أمس</div><div class="quote">${esc(data.commit)}</div></div>`:'',
@@ -911,6 +912,7 @@ function moreView(){
   ${it('sync','المزامنة',cloud.user?`متصل: ${esc(cloud.user.email||'')}`:'اربط الجوال واللابتوب بسيرفر مجاني')}
   ${it('lock','رمز الدخول',(()=>{const c=lockCfg();return c&&c.h?(c.mode==='always'?'مفعّل: كل مرة تفتح':'مفعّل: مرة كل يوم'):'قفل التطبيق برمز على هذا الجهاز'})())}
   ${it('theme','الشكل وطريقة العرض',LAYOUTS[layoutNow()].n+' · '+THEMES.find(t=>t.id===themeNow()).n+(ui().auto?' · يتغير لحاله':''))}
+  ${it('sound','الأصوات',(()=>{const C=sndCfg();return [C.amb?'طبيعة: '+(C.pick==='random'?'عشوائي':AMB[C.pick].n):'',C.click?'صوت الضغط':''].filter(Boolean).join(' · ')||'أصوات طبيعة وصوت ضغطة'})())}
   ${it('data','البيانات','نسخة احتياطية واسترجاع')}</div>`;
 }
 
@@ -933,7 +935,7 @@ function systemView(){
     <div class="card"><label for="why">ليش؟ (إجباري، جملتين على الأقل)</label><textarea id="why"></textarea>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sure" style="width:auto"> متأكد إن هذا مو رغبة لحظة</label></div>
     <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn warn" data-a="sacdel" data-id="${esc(x.id)}">شيلها</button></div><p class="muted" id="err"></p>`}
-  if(edit==='swsetup'||edit==='swgrant')return sleepWinForm(b,'النوم وتسجيل اليوم',edit==='swsetup'?'إعداد لمرة وحدة. بعدها ينقفل مثل الأساس، وما يتعدّل إلا برمز.':'تعديل برمز: بعد ما تحفظ، الصلاحية تخلص.')+`
+  if(edit==='swsetup'||edit==='swgrant')return sleepWinForm(b,'النوم وتسجيل اليوم',edit==='swsetup'?'إعداد لمرة وحدة. بعدها ينقفل، وما يتعدّل إلا برمز.':'تعديل برمز: بعد ما تحفظ، الصلاحية تخلص.')+`
     ${edit==='swgrant'?`<label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>`:''}
     <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="swsave">احفظ</button></div><p class="muted" id="err"></p>`;
   if(edit==='socgrant'){const i=socialIdx();if(i<0)return `<h2>تعديل الاجتماعي</h2><p class="muted">ما لقيت أولوية اسمها فيه "اجتماع".</p><button class="btn ghost" data-a="editcancel">رجوع</button>`;
@@ -950,7 +952,7 @@ function systemView(){
   const fl=foundLeft(),pl=prioLeft();
   return `<h2>النظام الأساسي</h2><p class="muted">هذا اللي يشتغل دايماً، واللي ترجع له بعد كل موسم.</p>
   <div class="card"><div class="row" style="align-items:center"><b>الأساس</b><span class="lock" style="text-align:left">${fl?`🔒 يفتح بعد ${fl} يوم`:'متاح للتعديل'}</span></div>
-    <ul class="list">${b.wake?`<li><span>دخول الفراش</span><b>${t12(b.sleepAt)}</b></li><li><span>القيام</span><b>${t12(b.wake)}</b></li><li><span>السماح</span><b>${b.grace||0} دقيقة</b></li>`:`<li><span>النوم</span><b>${esc(b.sleepAt)}</b></li>`}
+    <ul class="list">${b.bedTo?`<li><span>نافذة النوم</span><b>${t12(b.sleepAt)} – ${t12(b.bedTo)}</b></li><li><span>نافذة الاستيقاظ</span><b>${t12(b.wake)} – ${t12(b.wakeTo)}</b></li>`:b.wake?`<li><span>دخول الفراش</span><b>${t12(b.sleepAt)}</b></li><li><span>القيام</span><b>${t12(b.wake)}</b></li><li><span>السماح</span><b>${b.grace||0} دقيقة</b></li>`:`<li><span>النوم</span><b>${esc(b.sleepAt)}</b></li>`}
     ${b.logWin?`<li><span>تسجيل اليوم</span><b>${t12(b.logWin.from)} لين ${t12(b.logWin.to)}</b></li>`:''}<li><span>تفريش الأسنان</span><b>كل يوم</b></li>
     ${b.school&&b.school.on?`<li><span>حضور المدرسة</span><b>${b.school.days.map(i=>DAYN[i]).join('، ')}</b></li><li><span>يوم الدراسة</span><b>الحد الأدنى ${b.school.pct}%</b></li>`:''}</ul>
     ${fl?'':`<button class="btn ghost" data-a="editfound" style="margin-top:10px">عدّل الأساس</button>`}
@@ -1148,9 +1150,8 @@ function flowView(){
     return `${stepsBar('found')}<h2>الأساس</h2><p class="muted">جاوب بصدق. الصدق هنا أهم من النتيجة.</p>
     ${flow.neutral?`<div class="card" style="border-color:var(--sand)"><b>يوم محايد: ${NEUTRAL_TXT[flow.neutral.kind]}</b><div class="muted">${esc(flow.neutral.txt)}</div><button class="btn ghost" data-a="ncancel" style="margin-top:10px">ألغِ اليوم المحايد</button></div>`:''}
     ${hasWin()?`<div class="card"><b>النوم</b>
-      <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} قبل ${t12(bedLim())}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
-      <div style="margin-top:12px">قمت صباح ${DAYN[flow.wd]} قبل ${t12(wakeLim())}؟</div><div class="opts">${yn('wake',true,'إيه')}${yn('wake',false,'لا')}</div>
-      <p class="muted" style="margin:8px 0 0">الوقت يشمل السماح (${data.base.grace||0} دقيقة).</p></div>`
+      <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}`:`قبل ${t12(bedLim())}`}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
+      <div style="margin-top:12px">قمت صباح ${DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}`:`قبل ${t12(wakeLim())}`}؟</div><div class="opts">${yn('wake',true,'إيه')}${yn('wake',false,'لا')}</div></div>`
     :`<div class="card"><b>نمت في وقتك (${esc(data.base.sleepAt)})؟</b><div class="opts">${yn('sleep',true,'إيه')}${yn('sleep',false,'لا')}</div></div>`}
     <div class="card"><b>فرّشت أسنانك؟</b><div class="opts">${yn('teeth',true,'إيه')}${yn('teeth',false,'لا')}</div></div>
     ${schoolOn()?`<div class="card"><b>اليوم يوم دراسة؟</b><div class="opts">${yn('schoolDay',true,'إيه')}${yn('schoolDay',false,'لا، إجازة')}</div>
@@ -1606,11 +1607,82 @@ function levelsCard(){
         <div class="muted">الحد الأدنى ${esc(lvMin(p))}${last?' · آخر مستوى':` · بعده ${esc(lvIdeal(p))}`} · هالأسبوع ${hits} من ${R.pro} وباقي ${left} ${left===1?'يوم':'أيام'}</div></div>`}).join('')}</div>`;
 }
 
+/* ===== الأصوات: أصوات طبيعة تنصنع بالكود (بدون ملفات) + صوت ضغطة خفيف ===== */
+const SND_KEY='daira-sound';
+const sndCfg=()=>{try{return Object.assign({amb:false,vol:.35,click:true,pick:'random'},JSON.parse(localStorage.getItem(SND_KEY)||'{}'))}catch(e){return {amb:false,vol:.35,click:true,pick:'random'}}};
+const sndSet=o=>{try{localStorage.setItem(SND_KEY,JSON.stringify(Object.assign(sndCfg(),o)))}catch(e){}};
+const SND={ctx:null,master:null,nb:null,cur:null,curId:null,rot:null};
+function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+    SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.gain.value=sndCfg().vol;SND.master.connect(SND.ctx.destination)}
+  if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
+function noiseBuf(){if(SND.nb)return SND.nb;const c=SND.ctx,b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);
+  let last=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;d[i]=w}return SND.nb=b}
+const nsrc=()=>{const s=SND.ctx.createBufferSource();s.buffer=noiseBuf();s.loop=true;s.start(0,Math.random()*2);return s};
+const bq=(type,f,Q)=>{const x=SND.ctx.createBiquadFilter();x.type=type;x.frequency.value=f;if(Q)x.Q.value=Q;return x};
+const gn=v=>{const g=SND.ctx.createGain();g.gain.value=v;return g};
+const lfo=(f,amt,param)=>{const o=SND.ctx.createOscillator(),g=gn(amt);o.frequency.value=f;o.connect(g);g.connect(param);o.start();return o};
+const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]};
+const AMB={
+  rain:{n:'مطر',make(out){const c=SND.ctx,src=nsrc();chain(src,bq('highpass',450),bq('lowpass',5200),gn(.16),out);let t;
+    const drop=()=>{const o=c.createOscillator(),g=gn(0),now=c.currentTime,f=1400+Math.random()*3600;o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(f*.55,now+.05);
+      g.gain.setValueAtTime(.008+Math.random()*.04,now);g.gain.exponentialRampToValueAtTime(.0001,now+.06);chain(o,g,out);o.start(now);o.stop(now+.08);t=setTimeout(drop,25+Math.random()*130)};drop();
+    return ()=>{clearTimeout(t);src.stop()}}},
+  wind:{n:'ريح',make(out){const src=nsrc(),f=bq('lowpass',520,.8),g=gn(.32);chain(src,f,g,out);const a=lfo(.07,320,f.frequency),b=lfo(.045,.12,g.gain);
+    return ()=>{src.stop();a.stop();b.stop()}}},
+  stream:{n:'نهر',make(out){const c=SND.ctx,src=nsrc(),g1=gn(.2),g2=gn(.07);chain(src,bq('bandpass',850,.6),g1,out);chain(src,bq('bandpass',2600,1.1),g2,out);let t;
+    const mod=()=>{const now=c.currentTime;g1.gain.setTargetAtTime(.13+Math.random()*.13,now,.07);g2.gain.setTargetAtTime(.03+Math.random()*.08,now,.05);t=setTimeout(mod,90+Math.random()*90)};mod();
+    return ()=>{clearTimeout(t);src.stop()}}},
+  crickets:{n:'ليل وصراصير',make(out){const c=SND.ctx,bed=nsrc();chain(bed,bq('lowpass',700),gn(.035),out);const T=[];
+    const cricket=(freq,gap)=>{const o=c.createOscillator(),g=gn(0);o.frequency.value=freq;chain(o,g,out);o.start();
+      const chirp=()=>{const now=c.currentTime,k=2+Math.floor(Math.random()*3);for(let i=0;i<k;i++){const s=now+i*.05;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.065,s+.008);g.gain.linearRampToValueAtTime(0,s+.028)}
+        T.push(setTimeout(chirp,gap*(.7+Math.random()*.7)))};chirp();return o};
+    const o1=cricket(4300,900),o2=cricket(4750,1300);
+    return ()=>{T.forEach(clearTimeout);bed.stop();o1.stop();o2.stop()}}},
+  birds:{n:'عصافير',make(out){const c=SND.ctx,bed=nsrc();chain(bed,bq('lowpass',400),gn(.05),out);let t;
+    const song=()=>{const n=2+Math.floor(Math.random()*4),f0=2100+Math.random()*1600,up=Math.random()<.6;let at=c.currentTime;
+      for(let i=0;i<n;i++){const o=c.createOscillator(),g=gn(0),d=.07+Math.random()*.08,f=f0*(1+Math.random()*.15);
+        o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(up?f*1.6:f*.6,at+d);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.09,at+.015);g.gain.exponentialRampToValueAtTime(.0001,at+d);
+        chain(o,g,out);o.start(at);o.stop(at+d+.02);at+=d+.03+Math.random()*.06}
+      t=setTimeout(song,1400+Math.random()*4500)};song();
+    return ()=>{clearTimeout(t);bed.stop()}}},
+  fire:{n:'نار حطب',make(out){const c=SND.ctx,src=nsrc();chain(src,bq('lowpass',260),gn(.3),out);let t;
+    const crack=()=>{const s=c.createBufferSource(),g=gn(.05+Math.random()*.18),now=c.currentTime,d=.004+Math.random()*.02;s.buffer=noiseBuf();
+      chain(s,bq('highpass',1200+Math.random()*2500),g,out);g.gain.setValueAtTime(g.gain.value,now);g.gain.exponentialRampToValueAtTime(.0001,now+d);s.start(now,Math.random()*2,d+.01);
+      t=setTimeout(crack,30+Math.random()*(Math.random()<.2?600:180))};crack();
+    return ()=>{clearTimeout(t);src.stop()}}}
+};
+const AMB_IDS=Object.keys(AMB);
+function ambStop(fade){const cur=SND.cur;SND.cur=null;SND.curId=null;clearTimeout(SND.rot);if(!cur)return;
+  const now=SND.ctx.currentTime;cur.g.gain.cancelScheduledValues(now);cur.g.gain.setValueAtTime(cur.g.gain.value,now);cur.g.gain.linearRampToValueAtTime(0,now+(fade||1.5));
+  setTimeout(()=>{try{cur.stop()}catch(e){}cur.g.disconnect()},(fade||1.5)*1000+100)}
+function ambPlay(id){if(!actx())return;const C=sndCfg();
+  if(!id){const L=AMB_IDS.filter(x=>x!==SND.curId);id=C.pick!=='random'&&AMB[C.pick]?C.pick:L[Math.floor(Math.random()*L.length)]}
+  ambStop(2.5);const g=gn(0);g.connect(SND.master);const stop=AMB[id].make(g),now=SND.ctx.currentTime;g.gain.linearRampToValueAtTime(1,now+3);
+  SND.cur={g,stop};SND.curId=id;
+  if(C.pick==='random')SND.rot=setTimeout(()=>ambPlay(),(120+Math.random()*150)*1000);
+  const l=$('#sndnow');if(l)l.textContent='الحين: '+AMB[id].n}
+function clickSnd(){const C=sndCfg();if(!C.click||!actx())return;const c=SND.ctx,o=c.createOscillator(),g=gn(0),now=c.currentTime;
+  o.type='sine';o.frequency.setValueAtTime(1500,now);o.frequency.exponentialRampToValueAtTime(700,now+.03);
+  g.gain.setValueAtTime(.18,now);g.gain.exponentialRampToValueAtTime(.0001,now+.045);chain(o,g,SND.master);o.start(now);o.stop(now+.05)}
+document.addEventListener('pointerdown',e=>{const C=sndCfg();if(!C.amb&&!C.click)return;
+  if(C.amb&&!SND.cur&&actx())ambPlay();
+  if(e.target.closest&&e.target.closest('button,.opt,.go,summary,[data-a]'))clickSnd()},true);
+document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.visibilityState==='hidden')SND.ctx.suspend();else if(sndCfg().amb||sndCfg().click)SND.ctx.resume()});
+function soundView(){const C=sndCfg();
+  return `<h2>الأصوات</h2><p class="muted">أصوات طبيعة هادية تشتغل بالخلفية، وتتغير لحالها كل كم دقيقة. كلها تنصنع داخل التطبيق، فما تاخذ نت. والإعداد لهذا الجهاز بس.</p>
+  <div class="card"><label class="chk"><input type="checkbox" id="sndamb" ${C.amb?'checked':''}> أصوات الطبيعة</label>
+    <label for="sndpick">وش يشتغل؟</label><select id="sndpick"><option value="random" ${C.pick==='random'?'selected':''}>عشوائي، يتغير كل 2 لين 4 دقايق</option>${AMB_IDS.map(id=>`<option value="${id}" ${C.pick===id?'selected':''}>${AMB[id].n}</option>`).join('')}</select>
+    <label for="sndvol">الصوت</label><input id="sndvol" type="range" min="0" max="100" value="${Math.round(C.vol*100)}">
+    <p class="muted" id="sndnow" style="margin-bottom:0">${SND.curId?'الحين: '+AMB[SND.curId].n:''}</p></div>
+  <div class="card"><label class="chk"><input type="checkbox" id="sndclick" ${C.click?'checked':''}> صوت ضغطة خفيف للأزرار</label></div>
+  <p class="muted">في الآيفون، لو زر الصامت شغّال ممكن ما تسمع شي. والصوت يبدأ أول ما تلمس الشاشة.</p>`}
+
 /* ===== نافذة النوم ووقت تسجيل اليوم ===== */
 const tmin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0)};
 const tstr=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const t12=t=>{const m=tmin(t),h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return `${h%12||12}:${mm} ${h<12?'ص':'م'}`};
 const hasWin=()=>!!(data.base&&data.base.wake);
+const winV2=()=>!!(data.base&&data.base.bedTo);
 const bedLim=()=>tstr(tmin(data.base.sleepAt)+(data.base.grace||0));
 const wakeLim=()=>tstr(tmin(data.base.wake)+(data.base.grace||0));
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -1623,21 +1695,27 @@ function logState(){const W=data.base&&data.base.logWin;
   if(!d)return {open:false,msg:`تسجيل اليوم يفتح الساعة ${t12(W.from)}`};
   const k=dkey(d);if(data.lastLogDate===k)return {open:false,done:true,msg:`سجّلت يومك ✓ · الجاي يفتح ${t12(W.from)}`};
   return {open:true,date:k,wd:d.getDay(),late:F>T&&t<T}}
-function sleepWinForm(b,title,note){const g=b.grace==null?30:b.grace,W=b.logWin||{from:'20:00',to:'12:00'};
+function sleepWinForm(b,title,note){const W=b.logWin||{from:'20:00',to:'12:00'},g=b.grace||0;
+  const bf=b.sleepAt||'22:30',bt=b.bedTo||tstr(tmin(bf)+(g||30)),wf=b.wake||'06:30',wt=b.wakeTo||tstr(tmin(wf)+(g||30));
   return `<h2>${title}</h2>${note?`<p class="muted">${note}</p>`:''}
-  <div class="card"><b>نافذة النوم</b><p class="muted">القاعدة بسيطة: تدخل الفراش قبل وقت معين، وتقوم قبل وقت معين. والسماح يعطيك وقت زيادة عشان البداية تكون خفيفة.</p>
-    <div class="row"><div><label for="swb">أدخل الفراش الساعة</label><input id="swb" type="time" value="${esc(b.sleepAt||'22:30')}"></div>
-    <div><label for="sww">أقوم الساعة</label><input id="sww" type="time" value="${esc(b.wake||'06:30')}"></div></div>
-    <label for="swg">السماح</label><select id="swg">${[0,10,15,20,30,45,60].map(n=>`<option value="${n}" ${g===n?'selected':''}>${n?n+' دقيقة':'بدون سماح'}</option>`).join('')}</select>
+  <div class="card"><b>نافذة النوم</b><p class="muted">تدخل الفراش في أي وقت داخل النافذة. لو بديت خفيف، خل النافذة أوسع، وضيّقها بعدين.</p>
+    <div class="row"><div><label for="swb">من الساعة</label><input id="swb" type="time" value="${esc(bf)}"></div>
+    <div><label for="swb2">لين الساعة</label><input id="swb2" type="time" value="${esc(bt)}"></div></div></div>
+  <div class="card"><b>نافذة الاستيقاظ</b><p class="muted">تقوم في أي وقت داخل النافذة.</p>
+    <div class="row"><div><label for="sww">من الساعة</label><input id="sww" type="time" value="${esc(wf)}"></div>
+    <div><label for="sww2">لين الساعة</label><input id="sww2" type="time" value="${esc(wt)}"></div></div>
     <p class="muted" id="swx" style="margin-bottom:0"></p></div>
   <div class="card"><b>وقت تسجيل اليوم</b><p class="muted">التسجيل يفتح بس في هالوقت، مرة وحدة لكل يوم. تقدر تسجّل آخر الليل، أو الصبح اللي بعده لين الوقت اللي تحدده.</p>
     <div class="row"><div><label for="lwf">يفتح الساعة</label><input id="lwf" type="time" value="${esc(W.from)}"></div>
     <div><label for="lwt">يقفل الساعة (اليوم اللي بعده)</label><input id="lwt" type="time" value="${esc(W.to)}"></div></div></div>`}
-function swExplain(){const x=$('#swx');if(!x)return;const b=$('#swb').value,w=$('#sww').value,g=+$('#swg').value;
-  x.textContent=b&&w?`يعني: تكون في الفراش قبل ${t12(tstr(tmin(b)+g))}، وتقوم قبل ${t12(tstr(tmin(w)+g))}. لو فات أي واحد منهم، النوم ينحسب ما ضبط.`:''}
-function readSleepWin(){const b=$('#swb').value,w=$('#sww').value,g=+$('#swg').value,f=$('#lwf').value,t=$('#lwt').value;
-  if(!b||!w||!f||!t)return 'كمّل كل الأوقات.';
-  return {sleepAt:b,wake:w,grace:g,logWin:{from:f,to:t}}}
+const winLen=(a,b)=>((tmin(b)-tmin(a))+1440)%1440;
+function swExplain(){const x=$('#swx');if(!x)return;const b=$('#swb').value,b2=$('#swb2').value,w=$('#sww').value,w2=$('#sww2').value;
+  x.textContent=b&&b2&&w&&w2?`يعني: تدخل الفراش بين ${t12(b)} و${t12(b2)} (${winLen(b,b2)} دقيقة)، وتقوم بين ${t12(w)} و${t12(w2)} (${winLen(w,w2)} دقيقة). لو طلعت برا أي نافذة، النوم ينحسب ما ضبط.`:''}
+function readSleepWin(){const b=$('#swb').value,b2=$('#swb2').value,w=$('#sww').value,w2=$('#sww2').value,f=$('#lwf').value,t=$('#lwt').value;
+  if(!b||!b2||!w||!w2||!f||!t)return 'كمّل كل الأوقات.';
+  if(winLen(b,b2)<1||winLen(b,b2)>240)return 'نافذة النوم لازم تكون بين دقيقة و4 ساعات.';
+  if(winLen(w,w2)<1||winLen(w,w2)>240)return 'نافذة الاستيقاظ لازم تكون بين دقيقة و4 ساعات.';
+  return {sleepAt:b,bedTo:b2,wake:w,wakeTo:w2,grace:0,logWin:{from:f,to:t}}}
 /* رموز تعديل لمرة وحدة. الرموز نفسها مو مكتوبة هنا، بس بصمتها */
 const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social'};
 const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي'};
@@ -2006,7 +2084,8 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
-  if(['swb','sww','swg'].includes(e.target.id))swExplain();
+  if(['swb','swb2','sww','sww2'].includes(e.target.id))swExplain();
+  if(e.target.id==='sndvol'){const v=+e.target.value/100;sndSet({vol:v});if(SND.master)SND.master.gain.setTargetAtTime(v,SND.ctx.currentTime,.05)}
   if(e.target.classList.contains('colin')&&e.target.dataset.s===themeNow()){const sk=e.target.dataset.s;applyColors(sk,Object.assign({},(ui().colors||{})[sk]||{},{[e.target.dataset.k]:e.target.value}));themeApplied=null}if(e.target.id==='vt')ventDraft=e.target.value});
 async function mediaUpdate(id,kind,f,v){
   if(kind==='link'){const l=(data.links||[]).find(i=>i.id===id);if(l){l[f]=v;save()}return}
@@ -2016,6 +2095,9 @@ document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.classList.contains('plv')){const box=t.closest('.prio');box.querySelector('.lvbox').hidden=!t.checked;box.querySelector('.pfix').hidden=t.checked;return}
   if(t.id==='thauto'){const cur=layoutNow(),u=uiW();u.auto=t.checked;if(!t.checked)u.layout=cur;save();applyTheme();render();return}
+  if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){actx();ambPlay()}else if(SND.ctx)ambStop(1.5);setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
+  if(t.id==='sndpick'){sndSet({pick:t.value});if(sndCfg().amb){actx();ambPlay()}return}
+  if(t.id==='sndclick'){sndSet({click:t.checked});if(t.checked)clickSnd();return}
   if(t.id==='thev'){uiW().every=+t.value;save();applyTheme();render();return}
   if(t.classList.contains('colin')){const u=uiW(),sk=t.dataset.s;u.colors=u.colors||{};const o=u.colors[sk]=u.colors[sk]||{};
     if(t.value.toLowerCase()===SKIN_COL[sk][t.dataset.k])delete o[t.dataset.k];else o[t.dataset.k]=t.value;if(!Object.keys(o).length)delete u.colors[sk];
@@ -2149,17 +2231,17 @@ document.addEventListener('click',e=>{
     presetOpen(i.value.trim()).then(P=>{setupPreset=P;psOpen=false;draftDirty=false;if(shown)draftDel(shown.k);render();setTimeout(()=>{draftDirty=true;draftSave()},150);window.scrollTo(0,0)})
       .catch(()=>{m.textContent='الرمز غلط';i.value=''})}
   if(a==='newfeat'){view='system';edit='newfeat';render();window.scrollTo(0,0)}
-  if(a==='swsetup'){if(data.base.wake)return;view='system';edit='swsetup';render();setTimeout(swExplain,30);window.scrollTo(0,0)}
+  if(a==='swsetup'){if(data.base.bedTo)return;view='system';edit='swsetup';render();setTimeout(swExplain,30);window.scrollTo(0,0)}
   if(a==='swgrant'){if(!((data.grants||{}).sleep>0))return;edit='swgrant';render();setTimeout(swExplain,30);window.scrollTo(0,0)}
   if(a==='socgrant'){if(!((data.grants||{}).social>0))return;edit='socgrant';render();window.scrollTo(0,0)}
   if(a==='gcode'){const i=$('#gcode'),m=$('#gmsg');if(!i||!i.value.trim())return;
     useCode(i.value).then(r=>{if(r.err){m.textContent=r.err;i.value='';return}save();render();setTimeout(()=>{const g=$('#gmsg');if(g)g.textContent=`تمام: عندك صلاحية ${GRANT_TXT[r.type]} لمرة وحدة.`},30)})}
-  if(a==='swsave'){const isG=edit==='swgrant';if(isG&&!((data.grants||{}).sleep>0))return;if(!isG&&data.base.wake)return;
+  if(a==='swsave'){const isG=edit==='swgrant';if(isG&&!((data.grants||{}).sleep>0))return;if(!isG&&data.base.bedTo)return;
     const W=readSleepWin();if(typeof W==='string')return err(W);let why='إعداد أول مرة';
     if(isG){why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.')}
-    const b=data.base,old=b.wake?`${b.sleepAt}-${b.wake} ±${b.grace}`:b.sleepAt;Object.assign(b,W);
+    const b=data.base,old=b.bedTo?`${b.sleepAt}-${b.bedTo} / ${b.wake}-${b.wakeTo}`:b.wake?`${b.sleepAt}-${b.wake} ±${b.grace}`:b.sleepAt;Object.assign(b,W);
     if(isG)data.grants.sleep--;
-    data.changes.push({day:data.day,what:`نافذة النوم: الفراش ${W.sleepAt}، القيام ${W.wake}، سماح ${W.grace} د، التسجيل ${W.logWin.from}-${W.logWin.to} (كان ${old})`,reason:why});
+    data.changes.push({day:data.day,what:`نافذة النوم ${W.sleepAt}-${W.bedTo}، الاستيقاظ ${W.wake}-${W.wakeTo}، التسجيل ${W.logWin.from}-${W.logWin.to} (كان ${old})`,reason:why});
     edit=null;save();render()}
   if(a==='socsave'){if(!((data.grants||{}).social>0))return;const i=socialIdx();if(i<0)return;
     const f=readForm();if(typeof f==='string')return err(f);const why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.');
@@ -2328,7 +2410,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['board','sync','lock','data','theme','rec'];
+const NO_DRAFT=['board','sync','lock','data','theme','rec','sound'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
