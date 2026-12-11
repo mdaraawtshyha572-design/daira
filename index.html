@@ -407,6 +407,7 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .colp{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--mute);cursor:pointer;text-align:center}
 .colp input{width:52px;height:52px;padding:0;border:2px solid var(--line);border-radius:50%;overflow:hidden;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
 .colp input::-webkit-color-swatch-wrapper{padding:0}.colp input::-webkit-color-swatch{border:0;border-radius:50%}.colp input::-moz-color-swatch{border:0;border-radius:50%}
+.only1>.card:first-child,.only1>.card:last-child,.only1 [data-a=addp],.only1 [data-a=delp]{display:none}
 </style>
 </head>
 <body>
@@ -821,7 +822,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}</button>`,
+    start:(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})(),
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
     <button data-a="go" data-v="progress"><b>${a7==null?'—':Math.round(a7)}</b><span>معدل آخر 7 أيام</span></button>
@@ -829,7 +830,7 @@ function homeView(){
   </div>`,
     st:{cur:fs.cur,a7:a7==null?'—':Math.round(a7),dd:dd==null?'—':(dd>0?'+':'')+dd,ddc:dd==null?'inherit':dd>=0?'var(--mint)':'var(--coral)'},
     plan:data.trend&&data.trend.plan&&data.day-data.trend.planDay<=14?`<div class="card"><div class="muted">خطتك للرجوع للمسار</div><div class="quote">${esc(data.trend.plan)}</div></div>`:'',
-    newfeat:data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:'',
+    newfeat:(data.base&&!data.base.wake?`<div class="card" style="border-color:var(--sand)"><b>جديد: نافذة النوم ووقت التسجيل</b><p class="muted">بدل وقت نوم واحد: وقت تدخل فيه الفراش، ووقت تقوم فيه، مع سماح. وكمان وقت ثابت لتسجيل اليوم.</p><button class="btn ghost full" data-a="swsetup">جهّزها</button></div>`:'')+(data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:''),
     temps:tempsCard(),maint:maintCard(),levels:levelsCard(),days:daysCard,
     strip:daysStrip(),
     commit:data.commit?`<div class="card"><div class="muted">وعدك لنفسك أمس</div><div class="quote">${esc(data.commit)}</div></div>`:'',
@@ -917,7 +918,7 @@ function systemView(){
   const b=data.base;
   if(edit==='found')return `<h2>تعديل الأساس</h2>
     <p class="muted">الأساس أصعب شي يتغير. بعد ما تحفظ، ما تقدر تعدّله مرة ثانية إلا بعد ${FOUND_GAP} يوم.</p>
-    <div class="card"><label for="st">وقت النوم الجديد</label><input id="st" type="time" value="${esc(b.sleepAt)}">${schoolForm(b.school)}
+    <div class="card">${b.wake?`<p class="muted">نافذة النوم ما تتعدّل من هنا، تتعدّل برمز بس.</p>`:`<label for="st">وقت النوم الجديد</label><input id="st" type="time" value="${esc(b.sleepAt)}">`}${schoolForm(b.school)}
     <label for="why">ليش لازم يتغير؟ (إجباري، جملتين على الأقل)</label><textarea id="why" placeholder="وش اللي تغير في حياتك وخلّى التعديل ضروري؟"></textarea>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sure" style="width:auto"> متأكد إن هذا تغيير حقيقي في حياتي، مو هروب من يوم صعب</label></div>
     <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="foundsave">احفظ الأساس</button></div><p class="muted" id="err"></p>`;
@@ -932,6 +933,14 @@ function systemView(){
     <div class="card"><label for="why">ليش؟ (إجباري، جملتين على الأقل)</label><textarea id="why"></textarea>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sure" style="width:auto"> متأكد إن هذا مو رغبة لحظة</label></div>
     <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn warn" data-a="sacdel" data-id="${esc(x.id)}">شيلها</button></div><p class="muted" id="err"></p>`}
+  if(edit==='swsetup'||edit==='swgrant')return sleepWinForm(b,'النوم وتسجيل اليوم',edit==='swsetup'?'إعداد لمرة وحدة. بعدها ينقفل مثل الأساس، وما يتعدّل إلا برمز.':'تعديل برمز: بعد ما تحفظ، الصلاحية تخلص.')+`
+    ${edit==='swgrant'?`<label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>`:''}
+    <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="swsave">احفظ</button></div><p class="muted" id="err"></p>`;
+  if(edit==='socgrant'){const i=socialIdx();if(i<0)return `<h2>تعديل الاجتماعي</h2><p class="muted">ما لقيت أولوية اسمها فيه "اجتماع".</p><button class="btn ghost" data-a="editcancel">رجوع</button>`;
+    return `<h2>تعديل الاجتماعي</h2><p class="muted">تعديل برمز لهذي الأولوية بس. بعد ما تحفظ، الصلاحية تخلص.</p>
+    <div class="only1">${sysForm({goals:b.goals,prios:[b.prios[i]],rules:b.rules},'base')}</div>
+    <label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>
+    <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="socsave">احفظ</button></div><p class="muted" id="err"></p>`}
   if(edit==='newfeat')return `<h2>الصيانة وحد الإجازة</h2>
     <p class="muted">إعداد لمرة وحدة بدون ما تنتظر الـ30 يوم. بعدها يتعدّل مع الأولويات.</p>
     ${maintForm(MAINT_DEF)}
@@ -941,9 +950,15 @@ function systemView(){
   const fl=foundLeft(),pl=prioLeft();
   return `<h2>النظام الأساسي</h2><p class="muted">هذا اللي يشتغل دايماً، واللي ترجع له بعد كل موسم.</p>
   <div class="card"><div class="row" style="align-items:center"><b>الأساس</b><span class="lock" style="text-align:left">${fl?`🔒 يفتح بعد ${fl} يوم`:'متاح للتعديل'}</span></div>
-    <ul class="list"><li><span>النوم</span><b>${esc(b.sleepAt)}</b></li><li><span>تفريش الأسنان</span><b>كل يوم</b></li>
+    <ul class="list">${b.wake?`<li><span>دخول الفراش</span><b>${t12(b.sleepAt)}</b></li><li><span>القيام</span><b>${t12(b.wake)}</b></li><li><span>السماح</span><b>${b.grace||0} دقيقة</b></li>`:`<li><span>النوم</span><b>${esc(b.sleepAt)}</b></li>`}
+    ${b.logWin?`<li><span>تسجيل اليوم</span><b>${t12(b.logWin.from)} لين ${t12(b.logWin.to)}</b></li>`:''}<li><span>تفريش الأسنان</span><b>كل يوم</b></li>
     ${b.school&&b.school.on?`<li><span>حضور المدرسة</span><b>${b.school.days.map(i=>DAYN[i]).join('، ')}</b></li><li><span>يوم الدراسة</span><b>الحد الأدنى ${b.school.pct}%</b></li>`:''}</ul>
-    ${fl?'':`<button class="btn ghost" data-a="editfound" style="margin-top:10px">عدّل الأساس</button>`}</div>
+    ${fl?'':`<button class="btn ghost" data-a="editfound" style="margin-top:10px">عدّل الأساس</button>`}
+    ${(data.grants||{}).sleep>0?`<button class="btn" data-a="swgrant" style="margin-top:10px">عدّل نافذة النوم (رمز، مرة وحدة)</button>`:''}</div>
+  <div class="card"><b>رمز تعديل</b><p class="muted">بعض الأشياء مقفولة عشان النظام ما يخرب. الرمز يعطيك تعديل واحد بس، ويخلص بعدها.</p>
+    ${(data.grants||{}).social>0?`<button class="btn full" data-a="socgrant" style="margin-bottom:10px">عدّل الاجتماعي (رمز، مرة وحدة)</button>`:''}
+    <div class="row"><input id="gcode" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="gcode" style="flex:0 0 auto">استخدم</button></div>
+    <p class="muted" id="gmsg" style="margin-bottom:0"></p></div>
   <div class="card"><div class="row" style="align-items:center"><b>الأهداف والأولويات</b><span class="lock" style="text-align:left">${pl?`🔒 يفتح بعد ${pl} يوم`:'متاح للتعديل'}</span></div>
     ${goalsList(b)}
     ${pl?'':`<button class="btn ghost" data-a="editprios" style="margin-top:10px">عدّل الأهداف والأولويات</button>`}</div>
@@ -1066,7 +1081,7 @@ function dataView(){
 }
 
 /* ===== التسجيل اليومي ===== */
-function startFlow(){flow={stage:'found',sleep:null,teeth:null,schoolDay:schoolOn()?schoolDayToday():false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null};render()}
+function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null};render()}
 
 const activeSacs=()=>[...(data.base.sacs||[]),...((data.season&&data.season.sacs)||[])];
 function sacStreak(x){let n=0;for(let d=data.day-1;d>=x.start;d--){const r=data.log[d];if(r&&r.sac&&r.sac[x.id]===false)break;n++}return n}
@@ -1132,7 +1147,11 @@ function flowView(){
     const yn=(f,v,c)=>`<button class="opt ${flow[f]===v?'on'+(v?'':' c'):''}" data-a="yn" data-f="${f}" data-v="${v?1:0}">${c}</button>`;
     return `${stepsBar('found')}<h2>الأساس</h2><p class="muted">جاوب بصدق. الصدق هنا أهم من النتيجة.</p>
     ${flow.neutral?`<div class="card" style="border-color:var(--sand)"><b>يوم محايد: ${NEUTRAL_TXT[flow.neutral.kind]}</b><div class="muted">${esc(flow.neutral.txt)}</div><button class="btn ghost" data-a="ncancel" style="margin-top:10px">ألغِ اليوم المحايد</button></div>`:''}
-    <div class="card"><b>نمت في وقتك (${esc(data.base.sleepAt)})؟</b><div class="opts">${yn('sleep',true,'إيه')}${yn('sleep',false,'لا')}</div></div>
+    ${hasWin()?`<div class="card"><b>النوم</b>
+      <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} قبل ${t12(bedLim())}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
+      <div style="margin-top:12px">قمت صباح ${DAYN[flow.wd]} قبل ${t12(wakeLim())}؟</div><div class="opts">${yn('wake',true,'إيه')}${yn('wake',false,'لا')}</div>
+      <p class="muted" style="margin:8px 0 0">الوقت يشمل السماح (${data.base.grace||0} دقيقة).</p></div>`
+    :`<div class="card"><b>نمت في وقتك (${esc(data.base.sleepAt)})؟</b><div class="opts">${yn('sleep',true,'إيه')}${yn('sleep',false,'لا')}</div></div>`}
     <div class="card"><b>فرّشت أسنانك؟</b><div class="opts">${yn('teeth',true,'إيه')}${yn('teeth',false,'لا')}</div></div>
     ${schoolOn()?`<div class="card"><b>اليوم يوم دراسة؟</b><div class="opts">${yn('schoolDay',true,'إيه')}${yn('schoolDay',false,'لا، إجازة')}</div>
       ${flow.schoolDay?`<b style="display:block;margin-top:14px">رحت المدرسة؟</b><div class="opts">${yn('school',true,'إيه')}${yn('school',false,'لا')}</div>`:''}</div>`:''}
@@ -1233,7 +1252,8 @@ function saveDay(){
   const MD=maintList().filter(mDue);
   if(MD.some(x=>!flow.m[x.id])){$('#err').textContent='جاوب على الصيانة المستحقة.';return}
   const nos=MD.find(x=>flow.m[x.id]==='snooze'&&(flow.msr[x.id]||'').length<3);if(nos){$('#err').textContent=`اكتب ليش أجّلت "${nos.n}".`;return}
-  const rec={sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};
+  if(flow.date)data.lastLogDate=flow.date;
+  const rec={date:flow.date||null,bed:flow.bed,wake:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};
   const F=flow.recDone.found,S=flow.recDone.sac;
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
   if(F)rec.rec={level:F.level,reason:F.reason,answers:F.answers};
@@ -1585,6 +1605,48 @@ function levelsCard(){
         <div class="hb"><i style="width:${((lv.cur+1)/lv.vals.length*100).toFixed(0)}%"></i></div>
         <div class="muted">الحد الأدنى ${esc(lvMin(p))}${last?' · آخر مستوى':` · بعده ${esc(lvIdeal(p))}`} · هالأسبوع ${hits} من ${R.pro} وباقي ${left} ${left===1?'يوم':'أيام'}</div></div>`}).join('')}</div>`;
 }
+
+/* ===== نافذة النوم ووقت تسجيل اليوم ===== */
+const tmin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0)};
+const tstr=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const t12=t=>{const m=tmin(t),h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return `${h%12||12}:${mm} ${h<12?'ص':'م'}`};
+const hasWin=()=>!!(data.base&&data.base.wake);
+const bedLim=()=>tstr(tmin(data.base.sleepAt)+(data.base.grace||0));
+const wakeLim=()=>tstr(tmin(data.base.wake)+(data.base.grace||0));
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+/* وش اليوم اللي ينسجل الحين؟ {open, date, wd, msg} */
+function logState(){const W=data.base&&data.base.logWin;
+  if(!W)return {open:true,date:null,wd:new Date().getDay()};
+  const now=new Date(),t=now.getHours()*60+now.getMinutes(),F=tmin(W.from),T=tmin(W.to);let d=null;
+  if(F>T){if(t>=F)d=new Date(now);else if(t<T){d=new Date(now);d.setDate(d.getDate()-1)}}
+  else if(t>=F&&t<T)d=new Date(now);
+  if(!d)return {open:false,msg:`تسجيل اليوم يفتح الساعة ${t12(W.from)}`};
+  const k=dkey(d);if(data.lastLogDate===k)return {open:false,done:true,msg:`سجّلت يومك ✓ · الجاي يفتح ${t12(W.from)}`};
+  return {open:true,date:k,wd:d.getDay(),late:F>T&&t<T}}
+function sleepWinForm(b,title,note){const g=b.grace==null?30:b.grace,W=b.logWin||{from:'20:00',to:'12:00'};
+  return `<h2>${title}</h2>${note?`<p class="muted">${note}</p>`:''}
+  <div class="card"><b>نافذة النوم</b><p class="muted">القاعدة بسيطة: تدخل الفراش قبل وقت معين، وتقوم قبل وقت معين. والسماح يعطيك وقت زيادة عشان البداية تكون خفيفة.</p>
+    <div class="row"><div><label for="swb">أدخل الفراش الساعة</label><input id="swb" type="time" value="${esc(b.sleepAt||'22:30')}"></div>
+    <div><label for="sww">أقوم الساعة</label><input id="sww" type="time" value="${esc(b.wake||'06:30')}"></div></div>
+    <label for="swg">السماح</label><select id="swg">${[0,10,15,20,30,45,60].map(n=>`<option value="${n}" ${g===n?'selected':''}>${n?n+' دقيقة':'بدون سماح'}</option>`).join('')}</select>
+    <p class="muted" id="swx" style="margin-bottom:0"></p></div>
+  <div class="card"><b>وقت تسجيل اليوم</b><p class="muted">التسجيل يفتح بس في هالوقت، مرة وحدة لكل يوم. تقدر تسجّل آخر الليل، أو الصبح اللي بعده لين الوقت اللي تحدده.</p>
+    <div class="row"><div><label for="lwf">يفتح الساعة</label><input id="lwf" type="time" value="${esc(W.from)}"></div>
+    <div><label for="lwt">يقفل الساعة (اليوم اللي بعده)</label><input id="lwt" type="time" value="${esc(W.to)}"></div></div></div>`}
+function swExplain(){const x=$('#swx');if(!x)return;const b=$('#swb').value,w=$('#sww').value,g=+$('#swg').value;
+  x.textContent=b&&w?`يعني: تكون في الفراش قبل ${t12(tstr(tmin(b)+g))}، وتقوم قبل ${t12(tstr(tmin(w)+g))}. لو فات أي واحد منهم، النوم ينحسب ما ضبط.`:''}
+function readSleepWin(){const b=$('#swb').value,w=$('#sww').value,g=+$('#swg').value,f=$('#lwf').value,t=$('#lwt').value;
+  if(!b||!w||!f||!t)return 'كمّل كل الأوقات.';
+  return {sleepAt:b,wake:w,grace:g,logWin:{from:f,to:t}}}
+/* رموز تعديل لمرة وحدة. الرموز نفسها مو مكتوبة هنا، بس بصمتها */
+const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social'};
+const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي'};
+async function useCode(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daira:'+code.trim()));
+  const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''),type=CODES[h];
+  if(!type)return {err:'الرمز غلط'};data.usedCodes=data.usedCodes||[];if(data.usedCodes.includes(h))return {err:'هذا الرمز مستخدم قبل'};
+  data.usedCodes.push(h);data.grants=data.grants||{};data.grants[type]=(data.grants[type]||0)+1;
+  data.changes.push({day:data.day,what:`رمز: صلاحية ${GRANT_TXT[type]} لمرة وحدة`,reason:'—'});return {type}}
+const socialIdx=()=>data.base.prios.findIndex(p=>/اجتماع/.test(p.n));
 
 /* ===== الأشكال: 5 أشكال مختلفة، تختار واحد أو تخليها تتغير لحالها ===== */
 const THEMES=[
@@ -1944,6 +2006,7 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
+  if(['swb','sww','swg'].includes(e.target.id))swExplain();
   if(e.target.classList.contains('colin')&&e.target.dataset.s===themeNow()){const sk=e.target.dataset.s;applyColors(sk,Object.assign({},(ui().colors||{})[sk]||{},{[e.target.dataset.k]:e.target.value}));themeApplied=null}if(e.target.id==='vt')ventDraft=e.target.value});
 async function mediaUpdate(id,kind,f,v){
   if(kind==='link'){const l=(data.links||[]).find(i=>i.id===id);if(l){l[f]=v;save()}return}
@@ -1956,7 +2019,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='thev'){uiW().every=+t.value;save();applyTheme();render();return}
   if(t.classList.contains('colin')){const u=uiW(),sk=t.dataset.s;u.colors=u.colors||{};const o=u.colors[sk]=u.colors[sk]||{};
     if(t.value.toLowerCase()===SKIN_COL[sk][t.dataset.k])delete o[t.dataset.k];else o[t.dataset.k]=t.value;if(!Object.keys(o).length)delete u.colors[sk];
-    save();applyTheme();render();return}
+    save();themeApplied=null;applyTheme();return}
   if(t.classList.contains('plt')){const box=t.closest('.prio');box.querySelector('.lvtxt').hidden=!t.checked;box.querySelector('.lvnum').hidden=t.checked;return}
   if(t.id==='tsens'){data.trend.sens=t.value;save();return}
   if(t.id==='avf'&&t.files[0]){const p=prof();p.name=$('#pn').value;p.bio=$('#pb').value;p.why=$('#pw').value;readAvatar(t.files[0]);return}
@@ -2007,7 +2070,7 @@ document.addEventListener('click',e=>{
   if(a==='foundsave'){const why=$('#why').value.trim();
     if(why.length<25)return err('اكتب سبب واضح، جملتين على الأقل.');
     if(!$('#sure').checked)return err('أكّد إنه تغيير حقيقي.');
-    const old=data.base.sleepAt,nw=$('#st').value||old,sc=readSchool(),osc=JSON.stringify(data.base.school);
+    const old=data.base.sleepAt,nw=($('#st')&&$('#st').value)||old,sc=readSchool(),osc=JSON.stringify(data.base.school);
     if(nw===old&&JSON.stringify(sc)===osc)return err('ما تغير شي.');
     data.base.sleepAt=nw;data.base.school=sc;data.base.foundChangedDay=data.day;
     data.changes.push({day:data.day,what:`تعديل الأساس${nw!==old?`: النوم من ${old} إلى ${nw}`:''}${JSON.stringify(sc)!==osc?' + إعدادات الدراسة':''}`,reason:why});edit=null;save();render()}
@@ -2086,6 +2149,23 @@ document.addEventListener('click',e=>{
     presetOpen(i.value.trim()).then(P=>{setupPreset=P;psOpen=false;draftDirty=false;if(shown)draftDel(shown.k);render();setTimeout(()=>{draftDirty=true;draftSave()},150);window.scrollTo(0,0)})
       .catch(()=>{m.textContent='الرمز غلط';i.value=''})}
   if(a==='newfeat'){view='system';edit='newfeat';render();window.scrollTo(0,0)}
+  if(a==='swsetup'){if(data.base.wake)return;view='system';edit='swsetup';render();setTimeout(swExplain,30);window.scrollTo(0,0)}
+  if(a==='swgrant'){if(!((data.grants||{}).sleep>0))return;edit='swgrant';render();setTimeout(swExplain,30);window.scrollTo(0,0)}
+  if(a==='socgrant'){if(!((data.grants||{}).social>0))return;edit='socgrant';render();window.scrollTo(0,0)}
+  if(a==='gcode'){const i=$('#gcode'),m=$('#gmsg');if(!i||!i.value.trim())return;
+    useCode(i.value).then(r=>{if(r.err){m.textContent=r.err;i.value='';return}save();render();setTimeout(()=>{const g=$('#gmsg');if(g)g.textContent=`تمام: عندك صلاحية ${GRANT_TXT[r.type]} لمرة وحدة.`},30)})}
+  if(a==='swsave'){const isG=edit==='swgrant';if(isG&&!((data.grants||{}).sleep>0))return;if(!isG&&data.base.wake)return;
+    const W=readSleepWin();if(typeof W==='string')return err(W);let why='إعداد أول مرة';
+    if(isG){why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.')}
+    const b=data.base,old=b.wake?`${b.sleepAt}-${b.wake} ±${b.grace}`:b.sleepAt;Object.assign(b,W);
+    if(isG)data.grants.sleep--;
+    data.changes.push({day:data.day,what:`نافذة النوم: الفراش ${W.sleepAt}، القيام ${W.wake}، سماح ${W.grace} د، التسجيل ${W.logWin.from}-${W.logWin.to} (كان ${old})`,reason:why});
+    edit=null;save();render()}
+  if(a==='socsave'){if(!((data.grants||{}).social>0))return;const i=socialIdx();if(i<0)return;
+    const f=readForm();if(typeof f==='string')return err(f);const why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.');
+    const np=f.prios[0];if(!np)return err('الأولوية فاضية.');const op=data.base.prios[i];mergeLv([op],[np]);data.base.prios[i]=np;
+    if(data.season){const si=data.season.prios.findIndex(p=>p.n===op.n);if(si>-1){const sp=JSON.parse(JSON.stringify(np));data.season.prios[si]=sp}}
+    data.grants.social--;data.changes.push({day:data.day,what:`تعديل الاجتماعي برمز: ${op.n}`,reason:why});edit=null;save();render()}
   if(a==='newfeatsave'){const M=readMaint();if(typeof M==='string')return err(M);
     data.base.prios.forEach((p,i)=>{const v=(($('#off'+i)||{}).value||'').trim();if(v)p.off=v;else delete p.off});
     if(data.season)data.season.prios.forEach(p=>{const o=data.base.prios.find(x=>x.n===p.n);if(o&&o.off&&!p.off)p.off=o.off});
@@ -2107,7 +2187,8 @@ document.addEventListener('click',e=>{
     flow.neutral={kind:flow.nk,txt:t};flow.stage='found';render();window.scrollTo(0,0)}
   if(a==='ncancel'){flow.neutral=null;flow.trend=detectTrend();render()}
   if(a==='cancel'){flow=null;render()}
-  if(a==='yn'){flow[b.dataset.f]=b.dataset.v==='1';if(b.dataset.f==='schoolDay'&&!flow.schoolDay)flow.school=null;render()}
+  if(a==='yn'){flow[b.dataset.f]=b.dataset.v==='1';if(b.dataset.f==='schoolDay'&&!flow.schoolDay)flow.school=null;
+    if(b.dataset.f==='bed'||b.dataset.f==='wake')flow.sleep=flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake);render()}
   if(a==='found-next'){if(!foundReady())return;
     if(flow.neutral)flow.trend=null;
     else if(!flow.sleep||!flow.teeth||(flow.schoolDay&&flow.school===false))flow.recQ.push('found');
