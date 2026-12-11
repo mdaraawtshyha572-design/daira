@@ -561,7 +561,7 @@ function initPool(){
 const minch=k=>['q','sq','honest'].includes(k)?data.recCfg.minQ:['commit','plan','tplan'].includes(k)?data.recCfg.minC:0;
 const txtId=k=>['commit','plan','tplan'].includes(k)?'#cm':'#ans';
 /* زر التخطي للاختبار فقط — غيّرها لـ false بعد ما تخلص */
-const DEV_SKIP=true;
+const DEV_SKIP=false;
 
 /* ===== الوسائط: محلية فقط في IndexedDB، ما تدخل في البيانات المتزامنة ===== */
 const MDB={db:null,ok:false,
@@ -953,7 +953,7 @@ function systemView(){
   return `<h2>النظام الأساسي</h2><p class="muted">هذا اللي يشتغل دايماً، واللي ترجع له بعد كل موسم.</p>
   <div class="card"><div class="row" style="align-items:center"><b>الأساس</b><span class="lock" style="text-align:left">${fl?`🔒 يفتح بعد ${fl} يوم`:'متاح للتعديل'}</span></div>
     <ul class="list">${b.bedTo?`<li><span>نافذة النوم</span><b>${t12(b.sleepAt)} – ${t12(b.bedTo)}</b></li><li><span>نافذة الاستيقاظ</span><b>${t12(b.wake)} – ${t12(b.wakeTo)}</b></li>`:b.wake?`<li><span>دخول الفراش</span><b>${t12(b.sleepAt)}</b></li><li><span>القيام</span><b>${t12(b.wake)}</b></li><li><span>السماح</span><b>${b.grace||0} دقيقة</b></li>`:`<li><span>النوم</span><b>${esc(b.sleepAt)}</b></li>`}
-    ${b.logWin?`<li><span>تسجيل اليوم</span><b>${t12(b.logWin.from)} لين ${t12(b.logWin.to)}</b></li>`:''}<li><span>تفريش الأسنان</span><b>كل يوم</b></li>
+    ${false?`<li><span>تسجيل اليوم</span><b>${t12(b.logWin.from)} لين ${t12(b.logWin.to)}</b></li>`:''}<li><span>تفريش الأسنان</span><b>كل يوم</b></li>
     ${b.school&&b.school.on?`<li><span>حضور المدرسة</span><b>${b.school.days.map(i=>DAYN[i]).join('، ')}</b></li><li><span>يوم الدراسة</span><b>الحد الأدنى ${b.school.pct}%</b></li>`:''}</ul>
     ${fl?'':`<button class="btn ghost" data-a="editfound" style="margin-top:10px">عدّل الأساس</button>`}
     ${(data.grants||{}).sleep>0?`<button class="btn" data-a="swgrant" style="margin-top:10px">عدّل نافذة النوم (رمز، مرة وحدة)</button>`:''}</div>
@@ -1156,7 +1156,7 @@ function flowView(){
     ${(flow.wpend||[]).length?`<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${flow.wpend.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt ${flow.wc[d]===true?'on':''}" data-a="wcf" data-d="${d}" data-v="1">إيه</button><button class="opt ${flow.wc[d]===false?'on c':''}" data-a="wcf" data-d="${d}" data-v="0">لا</button></div>`).join('')}</div>`:''}
     ${winV2()&&!flow.wakeNow?`<div class="card"><b>النوم</b>
       <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
-      <p class="muted" style="margin:10px 0 0">الاستيقاظ ما ينسأل هنا. بعد ما تقوم يطلع لك "تأكيد الاستيقاظ" في الصفحة الرئيسية، وتأكده متى ما تبي: أول ما تصحى أو آخر اليوم. ولازم تأكده قبل تسجيل اليوم الجاي.</p></div>`
+      <p class="muted" style="margin:10px 0 0">الاستيقاظ ما ينسأل هنا. يطلع لك "تأكيد الاستيقاظ" في الصفحة الرئيسية، وتأكده متى ما تبي بعد ما تقوم. ولازم تأكده قبل تسجيل اليوم الجاي.</p></div>`
     :hasWin()?`<div class="card"><b>النوم</b>
       <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}`:`قبل ${t12(bedLim())}`}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
       <div style="margin-top:12px">قمت صباح ${flow.wakeNow?wakeDay({date:flow.date}):DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}`:`قبل ${t12(wakeLim())}`}؟</div><div class="opts">${yn('wake',true,'إيه')}${yn('wake',false,'لا')}</div></div>`
@@ -1755,8 +1755,8 @@ const bedLim=()=>tstr(tmin(data.base.sleepAt)+(data.base.grace||0));
 const wakeLim=()=>tstr(tmin(data.base.wake)+(data.base.grace||0));
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* وش اليوم اللي ينسجل الحين؟ {open, date, wd, msg} */
-function logState(){const W=data.base&&data.base.logWin;
-  if(!W)return {open:true,date:null,wd:new Date().getDay()};
+function logState(){const n=new Date();return {open:true,date:dkey(n),wd:n.getDay()};
+  const W=data.base&&data.base.logWin;
   const now=new Date(),t=now.getHours()*60+now.getMinutes(),F=tmin(W.from),T=tmin(W.to);let d=null;
   if(F>T){if(t>=F)d=new Date(now);else if(t<T){d=new Date(now);d.setDate(d.getDate()-1)}}
   else if(t>=F&&t<T)d=new Date(now);
@@ -1766,7 +1766,7 @@ function logState(){const W=data.base&&data.base.logWin;
 /* الاستيقاظ يتأكد بعدين: تسجيل اليوم فيه دخول الفراش، والقيام تأكده بعد ما تصحى */
 const wakeAt=r=>{if(!r||!r.date)return 0;const [y,m,d]=r.date.split('-').map(Number),w=tmin(data.base.wake);return new Date(y,m-1,d+1,Math.floor(w/60),w%60).getTime()};
 const wakePend=()=>winV2()?Object.keys(data.log).map(Number).sort((a,b)=>a-b).filter(d=>data.log[d]&&data.log[d].wakeP):[];
-const wakeReady=d=>Date.now()>=wakeAt(data.log[d]);
+const wakeReady=d=>true;
 const wakeDay=r=>r&&r.date?DAYN[new Date(wakeAt(r)).getDay()]:'';
 function wakeSet(d,v){const r=data.log[d];if(!r||!r.wakeP)return;r.wake=v;r.sleep=!!(r.bed&&v);delete r.wakeP;if(!v&&!r.neutral)data.wakeMiss=true}
 function wakeCard(){const P=wakePend().filter(wakeReady);if(!P.length)return '';
@@ -1781,7 +1781,7 @@ function sleepWinForm(b,title,note){const W=b.logWin||{from:'20:00',to:'12:00'},
     <div class="row"><div><label for="sww">من الساعة</label><input id="sww" type="time" value="${esc(wf)}"></div>
     <div><label for="sww2">لين الساعة</label><input id="sww2" type="time" value="${esc(wt)}"></div></div>
     <p class="muted" id="swx" style="margin-bottom:0"></p></div>
-  <div class="card"><b>وقت تسجيل اليوم</b><p class="muted">التسجيل يفتح بس في هالوقت، مرة وحدة لكل يوم. تقدر تسجّل آخر الليل، أو الصبح اللي بعده لين الوقت اللي تحدده.</p>
+  <div class="card" style="display:none"><b>وقت تسجيل اليوم</b><p class="muted">التسجيل يفتح بس في هالوقت، مرة وحدة لكل يوم. تقدر تسجّل آخر الليل، أو الصبح اللي بعده لين الوقت اللي تحدده.</p>
     <div class="row"><div><label for="lwf">يفتح الساعة</label><input id="lwf" type="time" value="${esc(W.from)}"></div>
     <div><label for="lwt">يقفل الساعة (اليوم اللي بعده)</label><input id="lwt" type="time" value="${esc(W.to)}"></div></div></div>`}
 const winLen=(a,b)=>((tmin(b)-tmin(a))+1440)%1440;
