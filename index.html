@@ -585,7 +585,7 @@ function mediaHTML(x,big){
   if(!x)return '';
   if(x.type==='link')return `<a class="btn ghost full" href="${esc(x.url)}" target="_blank" rel="noopener">افتح المقطع ↗</a><div class="muted" style="margin-top:6px;overflow-wrap:anywhere">${esc(x.url)}</div>`;
   if(!x.blob)return '<p class="muted">الملف موجود في جهاز ثاني.</p>';
-  return x.type==='video'?`<video src="${murl(x)}" controls playsinline ${big?'autoplay':''} preload="metadata"></video>`:`<img src="${murl(x)}" alt="${esc(x.cap||'صورة')}">`;
+  return x.type==='video'?`<video src="${murl(x)}" data-mid="${esc(x.id)}" controls playsinline ${big?'autoplay':''} preload="metadata"></video>`:`<img src="${murl(x)}" alt="${esc(x.cap||'صورة')}">`;
 }
 
 /* اختيار حسب الاحتمال: الوزن الأعلى يطلع أكثر، والمطفي ما يطلع أبداً */
@@ -819,7 +819,7 @@ function homeView(){
   const a7=L.length?avg(L.slice(-7).map(score)):null,p7=L.length>=10?avg(L.slice(-14,-7).map(score)):null;
   const dd=a7!=null&&p7!=null?Math.round(a7-p7):null;
   const media=(()=>{const M=allMedia().filter(x=>x.w>0);if(!M.length)return '';const x=M[data.day%M.length];
-    return `<div class="card media"><div class="muted">تذكير اليوم${x.tie&&x.tie!=='all'?' · '+esc(tieLabel(x.tie)):''}</div>${mediaHTML(x)}${x.cap?`<div class="quote" style="margin-top:8px">${esc(x.cap)}</div>`:''}</div>`})();
+    return `<div class="card media"><button class="x" data-a="mdel" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" aria-label="حذف من اللوحة" style="float:left;margin:-4px 0 0">✕</button><div class="muted">تذكير اليوم${x.tie&&x.tie!=='all'?' · '+esc(tieLabel(x.tie)):''}</div>${mediaHTML(x)}${x.cap?`<div class="quote" style="margin-top:8px">${esc(x.cap)}</div>`:''}</div>`})();
   const sacs=activeSacs();
   const H={
     top,
@@ -1055,7 +1055,11 @@ function boardView(){
     <input class="mcap" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" value="${esc(x.cap||'')}" placeholder="كلمة تذكّرك ليش" style="margin-top:8px">
     <div class="row" style="margin-top:6px">${tieSel('mtie',x.id,x.tie)}${wSel('mw',x.id,x.w)}</div>
     <div class="row" style="align-items:center;margin-top:6px"><label style="margin:0">ثواني في الريكفري</label><input type="number" min="5" step="5" class="md" data-id="${esc(x.id)}" value="${x.d}" style="max-width:90px">
-    <button class="x" data-a="mdel" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" aria-label="حذف" style="flex:0 0 auto">✕</button></div></div>`;
+    </div>
+    ${x.type==='video'?`<div class="row" style="align-items:center;margin-top:8px"><div><label>السرعة</label><select class="mrate" data-id="${esc(x.id)}">${[.5,.6,.7,.8,.85,.9,1,1.25,1.5].map(r=>`<option value="${r}" ${(x.rate||1)==r?'selected':''}>${r===1?'عادي':r+'×'}</option>`).join('')}</select></div>
+      <div><label>العمق (${x.depth||0}%)</label><input type="range" class="mdepth" data-id="${esc(x.id)}" min="0" max="100" step="5" value="${x.depth||0}"></div></div>
+      <p class="muted" style="margin:4px 0 0;font-size:12px">العمق يضيف صدى وثقل للصوت، ولو المقطع أبطأ من العادي يصير الصوت أغلظ.</p>`:''}
+    <button class="btn ghost full" data-a="mdel" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" style="margin-top:10px;color:var(--coral)">حذف من اللوحة</button></div>`;
   const L=allMedia();
   return `<h2>لوحة الأهداف</h2>
   <p class="muted">صور ومقاطع تذكّرك ليش بديت. تطلع لك في الرئيسية وداخل الريكفري.</p>
@@ -1609,12 +1613,22 @@ function levelsCard(){
 
 /* ===== الأصوات: أصوات طبيعة تنصنع بالكود (بدون ملفات) + صوت ضغطة خفيف ===== */
 const SND_KEY='daira-sound';
-const sndCfg=()=>{try{return Object.assign({amb:false,vol:.35,click:true,pick:'random'},JSON.parse(localStorage.getItem(SND_KEY)||'{}'))}catch(e){return {amb:false,vol:.35,click:true,pick:'random'}}};
+const sndCfg=()=>{try{return Object.assign({amb:false,vol:.35,click:true,pick:'random',mute:false},JSON.parse(localStorage.getItem(SND_KEY)||'{}'))}catch(e){return {amb:false,vol:.35,click:true,pick:'random'}}};
 const sndSet=o=>{try{localStorage.setItem(SND_KEY,JSON.stringify(Object.assign(sndCfg(),o)))}catch(e){}};
 const SND={ctx:null,master:null,nb:null,cur:null,curId:null,rot:null};
 function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
     SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.gain.value=sndCfg().vol;SND.master.connect(SND.ctx.destination)}
-  if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
+  if(SND.ctx.state!=='running'&&SND.ctx.resume)SND.ctx.resume();return SND.ctx}
+/* الآيفون: الصوت لازم ينفتح داخل لمسة، وزر الصامت يكتم Web Audio. نشغّل صوت صامت بعنصر audio عشان الجوال يعامله كتشغيل وسائط */
+function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function sndUnlock(){const c=actx();if(!c)return;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!sndCfg().mute){if(SND.el)SND.el.pause()}
+  else if(!SND.el){try{const a=document.createElement('audio');a.src=silentWav();a.loop=true;a.setAttribute('playsinline','');a.volume=.01;SND.el=a}catch(e){}}
+  if(sndCfg().mute&&SND.el&&SND.el.paused){const pr=SND.el.play();if(pr&&pr.catch)pr.catch(()=>{})}
+  if(!SND.unlocked){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}SND.unlocked=true}}
 function noiseBuf(){if(SND.nb)return SND.nb;const c=SND.ctx,b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);
   let last=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;d[i]=w}return SND.nb=b}
 const nsrc=()=>{const s=SND.ctx.createBufferSource();s.buffer=noiseBuf();s.loop=true;s.start(0,Math.random()*2);return s};
@@ -1664,18 +1678,41 @@ function ambPlay(id){if(!actx())return;const C=sndCfg();
 function clickSnd(){const C=sndCfg();if(!C.click||!actx())return;const c=SND.ctx,o=c.createOscillator(),g=gn(0),now=c.currentTime;
   o.type='sine';o.frequency.setValueAtTime(1500,now);o.frequency.exponentialRampToValueAtTime(700,now+.03);
   g.gain.setValueAtTime(.18,now);g.gain.exponentialRampToValueAtTime(.0001,now+.045);chain(o,g,SND.master);o.start(now);o.stop(now+.05)}
-document.addEventListener('pointerdown',e=>{const C=sndCfg();if(!C.amb&&!C.click)return;
-  if(C.amb&&!SND.cur&&actx())ambPlay();
-  if(e.target.closest&&e.target.closest('button,.opt,.go,summary,[data-a]'))clickSnd()},true);
-document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.visibilityState==='hidden')SND.ctx.suspend();else if(sndCfg().amb||sndCfg().click)SND.ctx.resume()});
+const sndGesture=e=>{const C=sndCfg();if(!C.amb&&!C.click)return;sndUnlock();
+  if(C.amb&&!SND.cur&&SND.ctx)ambPlay()};
+['touchend','click','pointerup'].forEach(ev=>document.addEventListener(ev,sndGesture,true));
+document.addEventListener('pointerdown',e=>{const C=sndCfg();if(!C.click)return;
+  if(e.target.closest&&e.target.closest('button,.opt,.go,summary,[data-a]')){sndUnlock();clickSnd()}},true);
+document.addEventListener('visibilitychange',()=>{if(!SND.ctx)return;if(document.visibilityState==='hidden'){SND.ctx.suspend();if(SND.el)SND.el.pause()}else if(sndCfg().amb||sndCfg().click){SND.ctx.resume();if(SND.el&&sndCfg().amb){const p=SND.el.play();if(p&&p.catch)p.catch(()=>{})}}});
 function soundView(){const C=sndCfg();
   return `<h2>الأصوات</h2><p class="muted">أصوات طبيعة هادية تشتغل بالخلفية، وتتغير لحالها كل كم دقيقة. كلها تنصنع داخل التطبيق، فما تاخذ نت. والإعداد لهذا الجهاز بس.</p>
   <div class="card"><label class="chk"><input type="checkbox" id="sndamb" ${C.amb?'checked':''}> أصوات الطبيعة</label>
     <label for="sndpick">وش يشتغل؟</label><select id="sndpick"><option value="random" ${C.pick==='random'?'selected':''}>عشوائي، يتغير كل 2 لين 4 دقايق</option>${AMB_IDS.map(id=>`<option value="${id}" ${C.pick===id?'selected':''}>${AMB[id].n}</option>`).join('')}</select>
     <label for="sndvol">الصوت</label><input id="sndvol" type="range" min="0" max="100" value="${Math.round(C.vol*100)}">
-    <p class="muted" id="sndnow" style="margin-bottom:0">${SND.curId?'الحين: '+AMB[SND.curId].n:''}</p></div>
-  <div class="card"><label class="chk"><input type="checkbox" id="sndclick" ${C.click?'checked':''}> صوت ضغطة خفيف للأزرار</label></div>
-  <p class="muted">في الآيفون، لو زر الصامت شغّال ممكن ما تسمع شي. والصوت يبدأ أول ما تلمس الشاشة.</p>`}
+    <p class="muted" id="sndnow">${SND.curId?'الحين: '+AMB[SND.curId].n:''}</p>
+    <button class="btn ghost full" data-a="sndtest">جرّب الصوت</button></div>
+  <div class="card"><label class="chk"><input type="checkbox" id="sndclick" ${C.click?'checked':''}> صوت ضغطة خفيف للأزرار</label>
+    <label class="chk"><input type="checkbox" id="sndmute" ${C.mute?'checked':''}> يشتغل حتى لو الجوال على الصامت</label>
+    <p class="muted" style="margin-bottom:0">في الآيفون زر الصامت يكتم أصوات التطبيق. فعّل هذا الخيار لو تبيها تشتغل حتى وهو صامت، مثل تطبيقات الموسيقى.</p></div>`}
+
+/* ===== مقاطع اللوحة: السرعة والعمق (صدى + ثقل) ===== */
+const FXN=new WeakMap();
+function revBuf(c){if(SND.rev)return SND.rev;const len=c.sampleRate*2.6,b=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}return SND.rev=b}
+function fxNodes(v){if(FXN.has(v))return FXN.get(v);const c=actx();if(!c)return null;
+  try{const src=c.createMediaElementSource(v),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),low=c.createBiquadFilter();
+    low.type='lowshelf';low.frequency.value=220;conv.buffer=revBuf(c);
+    src.connect(low);low.connect(dry);dry.connect(c.destination);low.connect(conv);conv.connect(wet);wet.connect(c.destination);
+    const n={dry,wet,low};FXN.set(v,n);return n}catch(e){FXN.set(v,null);return null}}
+const mediaById=id=>allMedia().find(x=>x.id===id);
+function applyFx(v){const x=mediaById(v.dataset.mid);if(!x)return;const rate=+x.rate||1,dep=(+x.depth||0)/100;
+  v.playbackRate=rate;v.defaultPlaybackRate=rate;const pp=!(dep>0&&rate<1);
+  ['preservesPitch','webkitPreservesPitch','mozPreservesPitch'].forEach(k=>{if(k in v)v[k]=pp});
+  if(dep>0||FXN.has(v)){const n=fxNodes(v);if(n){n.wet.gain.value=dep*.9;n.dry.gain.value=1-dep*.35;n.low.gain.value=dep*12}}}
+function applyAllFx(){document.querySelectorAll('video[data-mid]').forEach(v=>{const x=mediaById(v.dataset.mid);if(!x)return;
+  v.playbackRate=+x.rate||1;v.defaultPlaybackRate=+x.rate||1})}
+document.addEventListener('play',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid){sndUnlock&&(+(mediaById(v.dataset.mid)||{}).depth>0)&&sndUnlock();applyFx(v)}},true);
+document.addEventListener('loadedmetadata',e=>{const v=e.target;if(v&&v.tagName==='VIDEO'&&v.dataset.mid)v.playbackRate=+(mediaById(v.dataset.mid)||{}).rate||1},true);
 
 /* ===== نافذة النوم ووقت تسجيل اليوم ===== */
 const tmin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0)};
@@ -2095,9 +2132,10 @@ document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.classList.contains('plv')){const box=t.closest('.prio');box.querySelector('.lvbox').hidden=!t.checked;box.querySelector('.pfix').hidden=t.checked;return}
   if(t.id==='thauto'){const cur=layoutNow(),u=uiW();u.auto=t.checked;if(!t.checked)u.layout=cur;save();applyTheme();render();return}
-  if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){actx();ambPlay()}else if(SND.ctx)ambStop(1.5);setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
+  if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){sndUnlock();ambPlay()}else{if(SND.ctx)ambStop(1.5);if(SND.el)SND.el.pause()}setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
   if(t.id==='sndpick'){sndSet({pick:t.value});if(sndCfg().amb){actx();ambPlay()}return}
-  if(t.id==='sndclick'){sndSet({click:t.checked});if(t.checked)clickSnd();return}
+  if(t.id==='sndmute'){sndSet({mute:t.checked});sndUnlock();return}
+  if(t.id==='sndclick'){sndSet({click:t.checked});if(t.checked){sndUnlock();clickSnd()}return}
   if(t.id==='thev'){uiW().every=+t.value;save();applyTheme();render();return}
   if(t.classList.contains('colin')){const u=uiW(),sk=t.dataset.s;u.colors=u.colors||{};const o=u.colors[sk]=u.colors[sk]||{};
     if(t.value.toLowerCase()===SKIN_COL[sk][t.dataset.k])delete o[t.dataset.k];else o[t.dataset.k]=t.value;if(!Object.keys(o).length)delete u.colors[sk];
@@ -2113,6 +2151,9 @@ document.addEventListener('change',async e=>{
     render();const m=$('#mmsg');if(m)m.textContent=`انضاف ${n}`+(big?` · ${big} أكبر من 80 ميقا وما انضاف`:'');return}
   if(t.classList.contains('mtie'))return mediaUpdate(t.dataset.id,kindOf(t.dataset.id),'tie',t.value);
   if(t.classList.contains('mw'))return mediaUpdate(t.dataset.id,kindOf(t.dataset.id),'w',+t.value);
+  if(t.classList.contains('mrate')||t.classList.contains('mdepth')){const f=t.classList.contains('mrate')?'rate':'depth',v=+t.value;await mediaUpdate(t.dataset.id,'m',f,v);
+    const vid=t.closest('.card').querySelector('video[data-mid]');if(vid)applyFx(vid);
+    if(f==='depth'){const l=t.parentNode.querySelector('label');if(l)l.textContent=`العمق (${v}%)`}return}
   if(t.classList.contains('md')){const v=+t.value;if(v>=5)return mediaUpdate(t.dataset.id,kindOf(t.dataset.id),'d',Math.round(v));return}
   if(t.classList.contains('mcap'))return mediaUpdate(t.dataset.id,t.dataset.kind,'cap',t.value.trim());
   if(t.dataset.cfg){const v=+t.value;if(isNaN(v)||v<0)return;
@@ -2222,6 +2263,8 @@ document.addEventListener('click',e=>{
       if(o){o.last=x.last;o.snUntil=x.snUntil;o.snCycle=x.snCycle}});
     data.history.push(data.season);data.season=null;save();render()}
   if(a==='start')startFlow();
+  if(a==='sndtest'){sndUnlock();const c=SND.ctx;if(!c)return;const now=c.currentTime;[523,659,784].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,now+i*.15);g.gain.linearRampToValueAtTime(.25,now+i*.15+.02);g.gain.exponentialRampToValueAtTime(.0001,now+i*.15+.35);o.connect(g);g.connect(SND.master);o.start(now+i*.15);o.stop(now+i*.15+.4)});
+    const m=$('#sndnow');if(m)m.textContent=`حالة الصوت: ${c.state==='running'?'شغّال':'موقف ('+c.state+')'}`}
   if(a==='theme'){const u=uiW();u.skins[b.dataset.l||layoutNow()]=b.dataset.v;delete u.theme;save();applyTheme();render()}
   if(a==='lysel'){edit=b.dataset.v;render()}
   if(a==='colreset'){const u=uiW();if(u.colors)delete u.colors[b.dataset.s];save();applyTheme();render()}
@@ -2410,7 +2453,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['board','sync','lock','data','theme','rec','sound'];
+const NO_DRAFT=['board','sync','lock','data','theme','rec','sound','home'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
@@ -2425,7 +2468,7 @@ window.addEventListener('blur',draftSave);
 const _render=render;
 render=function(){
   draftDirty=false;clearTimeout(draftT);
-  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};
+  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx()}catch(e){}
   if(flow)lsSet(FLOW_KEY,{t:Date.now(),f:flow,day:data.day});else lsSet(FLOW_KEY,null);
   if(clickPending)return;
   const o=drafts(),d=o[shown.k];if(!d)return;
