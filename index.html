@@ -913,7 +913,9 @@ function moreView(){
   ${it('lock','رمز الدخول',(()=>{const c=lockCfg();return c&&c.h?(c.mode==='always'?'مفعّل: كل مرة تفتح':'مفعّل: مرة كل يوم'):'قفل التطبيق برمز على هذا الجهاز'})())}
   ${it('theme','الشكل وطريقة العرض',LAYOUTS[layoutNow()].n+' · '+THEMES.find(t=>t.id===themeNow()).n+(ui().auto?' · يتغير لحاله':''))}
   ${it('sound','الأصوات',(()=>{const C=sndCfg();return [C.amb?'طبيعة: '+(C.pick==='random'?'عشوائي':AMB[C.pick].n):'',C.click?'صوت الضغط':''].filter(Boolean).join(' · ')||'أصوات طبيعة وصوت ضغطة'})())}
-  ${it('data','البيانات','نسخة احتياطية واسترجاع')}</div>`;
+  ${it('data','البيانات','نسخة احتياطية واسترجاع')}</div>
+  <div class="card" style="margin-top:12px"><label class="chk"><input type="checkbox" id="noideal" ${data.noIdeal?'checked':''}> بدون مثالي: الأولويات "سويتها" أو "ما سويتها" بس</label>
+  <p class="muted" style="margin-bottom:0">يختفي المثالي من التسجيل، واليوم اللي تسوي فيه كل الأولويات ينحسب ناجح.</p></div>`;
 }
 
 function systemView(){
@@ -1212,8 +1214,8 @@ function flowView(){
     return `${stepsBar('prios')}<h2>الأولويات</h2>
     ${flow.neutral?`<p class="muted">يوم محايد: الأولويات اختيارية اليوم. سجّل اللي سويته، واللي ما تحدده ينحسب "ما سويت" بدون ما يأثر.</p>`:''}
     ${sd&&sys.prios.some(isLv)?`<p class="muted">يوم دراسة: الحد الأدنى للمستويات ${data.base.school.pct}% من العادي.</p>`:''}
-    ${sys.prios.map((p,i)=>`<div class="card"><b>${esc(p.n)}</b>${isLv(p)?` <span class="muted">· مستوى ${p.lv.cur+1}</span>`:''}<div class="muted">أدنى${off&&p.off?' (إجازة)':''}: ${esc(off&&p.off?p.off:lvMin(p,sd))} · مثالي: ${esc(lvIdeal(p,sd))}</div>
-      <div class="opts">${['ما سويت','الحد الأدنى','مثالي'].map((t,v)=>`<button class="opt ${flow.p[i]===v?'on'+(v?'':' c'):''}" data-a="pv" data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
+    ${sys.prios.map((p,i)=>`<div class="card"><b>${esc(p.n)}</b>${isLv(p)?` <span class="muted">· مستوى ${p.lv.cur+1}</span>`:''}<div class="muted">${data.noIdeal?'المطلوب':'أدنى'}${off&&p.off?' (إجازة)':''}: ${esc(off&&p.off?p.off:lvMin(p,sd))} ${data.noIdeal?'':` · مثالي: ${esc(lvIdeal(p,sd))}`}</div>
+      <div class="opts">${(data.noIdeal?['ما سويت','سويت']:['ما سويت','الحد الأدنى','مثالي']).map((t,v)=>`<button class="opt ${flow.p[i]===v?'on'+(v?'':' c'):''}" data-a="pv" data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
     ${tempFlowHTML()}
     ${maintFlowHTML()}
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt">${esc(flow.note)}</textarea>
@@ -2175,6 +2177,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){sndUnlock();ambPlay()}else{if(SND.ctx)ambStop(1.5);if(SND.el)SND.el.pause()}setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
   if(t.id==='sndpick'){sndSet({pick:t.value});if(sndCfg().amb){actx();ambPlay()}return}
   if(t.id==='sndmute'){sndSet({mute:t.checked});sndUnlock();return}
+  if(t.id==='noideal'){data.noIdeal=t.checked;save();render();return}
   if(t.id==='sndclick'){sndSet({click:t.checked});if(t.checked){sndUnlock();clickSnd()}return}
   if(t.id==='thev'){uiW().every=+t.value;save();applyTheme();render();return}
   if(t.classList.contains('colin')){const u=uiW(),sk=t.dataset.s;u.colors=u.colors||{};const o=u.colors[sk]=u.colors[sk]||{};
