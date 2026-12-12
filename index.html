@@ -565,7 +565,7 @@ function initPool(){
 const minch=k=>['q','sq','honest'].includes(k)?data.recCfg.minQ:['commit','plan','tplan'].includes(k)?data.recCfg.minC:0;
 const txtId=k=>['commit','plan','tplan'].includes(k)?'#cm':'#ans';
 /* زر التخطي للاختبار فقط — غيّرها لـ false بعد ما تخلص */
-const DEV_SKIP=false;
+const DEV_SKIP=true;
 
 /* ===== الوسائط: محلية فقط في IndexedDB، ما تدخل في البيانات المتزامنة ===== */
 const MDB={db:null,ok:false,
