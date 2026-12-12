@@ -413,6 +413,10 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .wtip{position:absolute;z-index:2;min-width:150px;max-width:180px;padding:9px 12px;border-radius:12px;background:rgba(12,16,36,.82);color:#eef;border:1px solid rgba(180,190,255,.25);font-size:12px;line-height:1.5;pointer-events:none;opacity:0;transform:translateY(6px);transition:.25s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .wtip.on{opacity:1;transform:none}.wtip b{display:block;font-size:13px}.wtip span{opacity:.8}
 .wfull{position:absolute;z-index:2;top:10px;left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,14,32,.5);color:#fff;font-size:16px;line-height:1;padding:0;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#worldBg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--wop,.4);transition:opacity .4s}
+#worldBg::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--bg) 0%,transparent 22%,transparent 80%,var(--bg) 100%);opacity:.55}
+html.wbg .wrap{position:relative;z-index:1}
+html.wbg .card{background:color-mix(in srgb,var(--bg2) 70%,transparent)}
 #worldOv{position:fixed;inset:0;z-index:999;background:#070b1f;animation:wfade .35s ease}@keyframes wfade{from{opacity:0}}
 #worldOv .wclose{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 12px);left:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,32,.55);color:#fff;font-size:16px;padding:0}
 </style>
@@ -1152,7 +1156,7 @@ const WORLD=(()=>{
   const fbm=(r,oct)=>{const L=[];for(let o=0;o<oct;o++)L.push(noise1(r,8<<o));return x=>{let s=0,a=.5,t=0;L.forEach((n,o)=>{s+=n(x*(8<<o))*a;t+=a;a*=.5});return s/t}};
   const ART=['#070b1f','#111a3c','#24295a','#45386b'];
   const insts=new Set();let raf=0;const CACHE={},CAM={};
-  function loop(ts){raf=0;let any=false;insts.forEach(I=>{if(!I.host.isConnected){I.dead=true;insts.delete(I);return}if(document.hidden||!I.vis)return;any=true;I.frame(ts/1000)});if(insts.size)raf=requestAnimationFrame(loop)}
+  function loop(ts){raf=0;let any=false;insts.forEach(I=>{if(!I.host.isConnected){I.dead=true;insts.delete(I);return}if(document.hidden||!I.vis)return;const t=ts/1000;if(I.fps&&t-(I.last||0)<1/I.fps-.004)return;I.last=t;any=true;I.frame(t)});if(insts.size)raf=requestAnimationFrame(loop)}
   const kick=()=>{if(!raf&&insts.size)raf=requestAnimationFrame(loop)};
   document.addEventListener('visibilitychange',kick);
 
@@ -1252,11 +1256,11 @@ const WORLD=(()=>{
 
   function mount(host,opt={}){const old=[...insts].find(i=>i.host===host);if(old)return old;
     const cv=document.createElement('canvas');cv.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y';host.appendChild(cv);
-    const I={host,cv,x:cv.getContext('2d'),hintA:CAM[host.id]!=null?0:3,vis:true,cam:CAM[host.id]};
+    const I={host,cv,x:cv.getContext('2d'),hintA:opt.bg||CAM[host.id]!=null?0:3,vis:true,cam:CAM[host.id],bg:!!opt.bg,fps:opt.bg?30:0};
     const size=()=>{const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;if(W===I.W&&H===I.H)return;I.W=W;I.H=H;const d=DPR();cv.width=W*d;cv.height=H*d;
       const k=W+'x'+H;if(CACHE[k])Object.assign(I,CACHE[k]);else{build(I);const o={};'U WW B stars clouds layers gy lake trees house grass flowers ff ffG winG smoke vig hits'.split(' ').forEach(f=>o[f]=I[f]);CACHE[k]=o}
       if(I.cam==null)I.cam=I.WW*.36-W/2;I.cam=Math.max(0,Math.min(I.WW-W,I.cam))};
-    I.frame=t=>{size();if(host.id)CAM[host.id]=I.cam;if(!I.W)return;if(!I.drag&&Math.abs(I.vx||0)>.05){I.cam=Math.max(0,Math.min(I.WW-I.W,I.cam-I.vx));I.vx*=.93}draw(I,t)};
+    I.frame=t=>{size();if(!I.W)return;if(I.bg){const R=I.WW-I.W,sy=Math.min(1,(window.scrollY||0)/1500);I.cam=R*(.2+.3*(.5+.5*Math.sin(t*.012))+.25*sy)}else if(host.id)CAM[host.id]=I.cam;if(!I.drag&&Math.abs(I.vx||0)>.05){I.cam=Math.max(0,Math.min(I.WW-I.W,I.cam-I.vx));I.vx*=.93}draw(I,t)};
     let sx=0,sc=0,lx=0,moved=false,horiz=null,sy=0;
     cv.addEventListener('pointerdown',e=>{I.drag=true;sx=lx=e.clientX;sy=e.clientY;sc=I.cam;moved=false;horiz=null;I.vx=0});
     cv.addEventListener('pointermove',e=>{if(!I.drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(horiz==null&&(Math.abs(dx)>6||Math.abs(dy)>6)){horiz=Math.abs(dx)>Math.abs(dy);if(horiz)try{cv.setPointerCapture(e.pointerId)}catch(_){}}
@@ -1274,8 +1278,14 @@ const WORLD=(()=>{
     clearTimeout(I.tt);I.tt=setTimeout(()=>tip.classList.remove('on'),2600)}
   return {mount}
 })();
-function worldArt(){return `<div class="world" id="worldHome"><div class="wtip"></div><button class="wfull" data-a="worldfull" aria-label="افتح العالم بالشاشة كاملة">⤢</button></div>`}
-function worldMount(){const h=document.getElementById('worldHome');if(h)WORLD.mount(h)}
+function worldArt(){return ''}
+/* خلفية العالم: ورا كل الواجهة، خفيفة، على هذا الجهاز بس */
+const WBG_KEY='daira-wbg',wbgCfg=()=>{try{return Object.assign({on:true,op:60},JSON.parse(localStorage.getItem(WBG_KEY)||'{}'))}catch(e){return {on:true,op:60}}};
+function wbgSet(o){try{localStorage.setItem(WBG_KEY,JSON.stringify(Object.assign(wbgCfg(),o)))}catch(e){}wbgApply()}
+function wbgApply(){const C=wbgCfg(),de=document.documentElement;de.classList.toggle('wbg',!!C.on);de.style.setProperty('--wop',(C.op/100).toFixed(2));
+  let el=document.getElementById('worldBg');if(C.on&&!el){el=document.createElement('div');el.id='worldBg';el.setAttribute('aria-hidden','true');document.body.prepend(el);WORLD.mount(el,{bg:true})}
+  if(!C.on&&el)el.remove()}
+function worldMount(){if(!document.getElementById('worldBg')&&wbgCfg().on)wbgApply()}
 function worldFull(){let o=document.getElementById('worldOv');if(o)return;o=document.createElement('div');o.id='worldOv';
   o.innerHTML=`<div class="world full" id="worldBig"><div class="wtip"></div></div><button class="wclose" aria-label="سكّر">✕</button>`;document.body.appendChild(o);
   o.querySelector('.wclose').onclick=()=>o.remove();requestAnimationFrame(()=>WORLD.mount(o.querySelector('#worldBig')))}
@@ -2030,6 +2040,10 @@ function themeView(){const u=ui(),curL=layoutNow(),sel=edit&&LAYOUTS[edit]?edit:
   <div class="card"><label class="chk"><input type="checkbox" id="thauto" ${u.auto?'checked':''}> تتغير طريقة العرض لحالها (كل وحدة بشكلها)</label>
     <div ${u.auto?'':'hidden'}><label for="thev">كل كم يوم مسجّل؟</label><select id="thev">${[3,7,14,30].map(n=>`<option value="${n}" ${(u.every||7)===n?'selected':''}>كل ${n} أيام</option>`).join('')}</select>
     <p class="muted" style="margin-bottom:0">تمشي على الخمس بالترتيب. الحين: ${LAYOUTS[curL].n}</p></div></div>
+  <div class="card"><b>خلفية العالم</b>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="wbgon" ${wbgCfg().on?'checked':''}> العالم ورا الواجهة كلها</label>
+    <div ${wbgCfg().on?'':'hidden'}><label for="wbgop">الوضوح (<span id="wbgv">${wbgCfg().op}</span>%)</label><input type="range" id="wbgop" min="10" max="90" step="5" value="${wbgCfg().op}"></div>
+    <button class="btn ghost full" data-a="worldfull" style="margin-top:10px">شوف العالم بوضوح</button></div>
   <h3 style="margin:18px 0 8px">طريقة العرض</h3>
   <div class="lyg">${LAYOUT_IDS.map(id=>`<button class="lyc ${sel===id?'on':''}" data-a="lysel" data-v="${id}">${layoutPrev(id)}<span><b>${LAYOUTS[id].n}</b>${curL===id?' <span class="pill ok">الحالي</span>':''}<br><span class="muted">${LAYOUTS[id].d}</span><br><span class="muted">الشكل: ${THEMES.find(t=>t.id===skinOf(id)).n}</span></span></button>`).join('')}</div>
   ${!u.auto&&sel!==curL?`<button class="btn full" data-a="lyuse" data-v="${sel}" style="margin-top:12px">استخدم "${LAYOUTS[sel].n}"</button>`:''}
@@ -2322,6 +2336,7 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
+  if(e.target.id==='wbgop'){wbgSet({op:+e.target.value});const v=$('#wbgv');if(v)v.textContent=e.target.value}
   if(e.target.classList.contains('mpitch')){const l=e.target.parentNode.querySelector('label');if(l)l.textContent=`طبقة الصوت (${pLbl(+e.target.value)})`}
   if(['swb','swb2','sww','sww2'].includes(e.target.id))swExplain();
   if(e.target.id==='sndvol'){const v=+e.target.value/100;sndSet({vol:v});if(SND.master)SND.master.gain.setTargetAtTime(v,SND.ctx.currentTime,.05)}
@@ -2337,6 +2352,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){sndUnlock();ambPlay()}else{if(SND.ctx)ambStop(1.5);if(SND.el)SND.el.pause()}setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
   if(t.id==='sndpick'){sndSet({pick:t.value});if(sndCfg().amb){actx();ambPlay()}return}
   if(t.id==='sndmute'){sndSet({mute:t.checked});sndUnlock();return}
+  if(t.id==='wbgon'){wbgSet({on:t.checked});const d=t.closest('.card').querySelector('div[hidden],div:not([class])');if(d)d.hidden=!t.checked;return}
   if(t.id==='noideal'){data.noIdeal=t.checked;save();render();return}
   if(t.id==='sndclick'){sndSet({click:t.checked});if(t.checked){sndUnlock();clickSnd()}return}
   if(t.id==='thev'){uiW().every=+t.value;save();applyTheme();render();return}
