@@ -415,6 +415,7 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .wfull{position:absolute;z-index:2;top:10px;left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,14,32,.5);color:#fff;font-size:16px;line-height:1;padding:0;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #worldBg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--wop,.4);transition:opacity .4s}
 #worldBg::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--bg) 0%,transparent 22%,transparent 80%,var(--bg) 100%);opacity:.55}
+#worldTex{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit}
 html.wbg .wrap{position:relative;z-index:1}
 html.wbg .card{background:color-mix(in srgb,var(--bg2) 70%,transparent)}
 #worldOv{position:fixed;inset:0;z-index:999;background:#070b1f;animation:wfade .35s ease}@keyframes wfade{from{opacity:0}}
@@ -1256,11 +1257,11 @@ const WORLD=(()=>{
 
   function mount(host,opt={}){const old=[...insts].find(i=>i.host===host);if(old)return old;
     const cv=document.createElement('canvas');cv.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y';host.appendChild(cv);
-    const I={host,cv,x:cv.getContext('2d'),hintA:opt.bg||CAM[host.id]!=null?0:3,vis:true,cam:CAM[host.id],bg:!!opt.bg,fps:opt.bg?30:0};
+    const I={host,cv,x:cv.getContext('2d'),hintA:opt.bg||CAM[host.id]!=null?0:3,vis:true,cam:CAM[host.id],bg:!!opt.bg,fps:0};
     const size=()=>{const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;if(W===I.W&&H===I.H)return;I.W=W;I.H=H;const d=DPR();cv.width=W*d;cv.height=H*d;
       const k=W+'x'+H;if(CACHE[k])Object.assign(I,CACHE[k]);else{build(I);const o={};'U WW B stars clouds layers gy lake trees house grass flowers ff ffG winG smoke vig hits'.split(' ').forEach(f=>o[f]=I[f]);CACHE[k]=o}
       if(I.cam==null)I.cam=I.WW*.36-W/2;I.cam=Math.max(0,Math.min(I.WW-W,I.cam))};
-    I.frame=t=>{size();if(!I.W)return;if(I.bg){const R=I.WW-I.W,sy=Math.min(1,(window.scrollY||0)/1500);I.cam=R*(.2+.3*(.5+.5*Math.sin(t*.012))+.25*sy)}else if(host.id)CAM[host.id]=I.cam;if(!I.drag&&Math.abs(I.vx||0)>.05){I.cam=Math.max(0,Math.min(I.WW-I.W,I.cam-I.vx));I.vx*=.93}draw(I,t)};
+    I.frame=t=>{size();if(!I.W)return;if(I.bg){const R=I.WW-I.W,sy=Math.min(1,(window.scrollY||0)/1500),tg=R*(.2+.3*(.5+.5*Math.sin(t*.012))+.25*sy),dt=Math.min(.1,t-(I.pt||t));I.pt=t;I.cam+=(tg-I.cam)*(1-Math.exp(-dt*2.2))}else if(host.id)CAM[host.id]=I.cam;if(!I.drag&&Math.abs(I.vx||0)>.05){I.cam=Math.max(0,Math.min(I.WW-I.W,I.cam-I.vx));I.vx*=.93}draw(I,t)};
     let sx=0,sc=0,lx=0,moved=false,horiz=null,sy=0;
     cv.addEventListener('pointerdown',e=>{I.drag=true;sx=lx=e.clientX;sy=e.clientY;sc=I.cam;moved=false;horiz=null;I.vx=0});
     cv.addEventListener('pointermove',e=>{if(!I.drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(horiz==null&&(Math.abs(dx)>6||Math.abs(dy)>6)){horiz=Math.abs(dx)>Math.abs(dy);if(horiz)try{cv.setPointerCapture(e.pointerId)}catch(_){}}
@@ -1283,8 +1284,8 @@ function worldArt(){return ''}
 const WBG_KEY='daira-wbg',wbgCfg=()=>{try{return Object.assign({on:true,op:60},JSON.parse(localStorage.getItem(WBG_KEY)||'{}'))}catch(e){return {on:true,op:60}}};
 function wbgSet(o){try{localStorage.setItem(WBG_KEY,JSON.stringify(Object.assign(wbgCfg(),o)))}catch(e){}wbgApply()}
 function wbgApply(){const C=wbgCfg(),de=document.documentElement;de.classList.toggle('wbg',!!C.on);de.style.setProperty('--wop',(C.op/100).toFixed(2));
-  let el=document.getElementById('worldBg');if(C.on&&!el){el=document.createElement('div');el.id='worldBg';el.setAttribute('aria-hidden','true');document.body.prepend(el);WORLD.mount(el,{bg:true})}
-  if(!C.on&&el)el.remove()}
+  let el=document.getElementById('worldBg');if(C.on&&!el){el=document.createElement('div');el.id='worldBg';el.setAttribute('aria-hidden','true');document.body.prepend(el);const tx=document.createElement('div');tx.id='worldTex';tx.setAttribute('aria-hidden','true');el.after(tx);WORLD.mount(el,{bg:true})}
+  if(!C.on&&el){el.remove();const tx=document.getElementById('worldTex');if(tx)tx.remove()}}
 function worldMount(){if(!document.getElementById('worldBg')&&wbgCfg().on)wbgApply()}
 function worldFull(){let o=document.getElementById('worldOv');if(o)return;o=document.createElement('div');o.id='worldOv';
   o.innerHTML=`<div class="world full" id="worldBig"><div class="wtip"></div></div><button class="wclose" aria-label="سكّر">✕</button>`;document.body.appendChild(o);
