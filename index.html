@@ -760,6 +760,7 @@ function render(){
   if(view==='lock')return app.innerHTML=back+lockView();
   if(view==='theme')return app.innerHTML=back+themeView();
   if(view==='sound')return app.innerHTML=back+soundView();
+  if(view==='weakc')return app.innerHTML=back+weakcView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
   if(view==='season')return app.innerHTML=seasonSetupView();
@@ -911,6 +912,7 @@ function moreView(){
   ${it('profile','البروفايل','تعريفك، وأرقام حسابك، ومواسمك، ومحطاتك')}
   ${it('vent','فضفضة',(data.vents||[]).length?`${data.vents.length} كتابة`:'اكتب أي شي في بالك')}
   ${it('system','النظام','الأساس، الأهداف والأولويات، التضحيات، سجل التعديلات')}
+  ${it('weakc','محتوى لحظة الضعف','المهام والأسئلة والكلام لكل حالة')}
   ${it('rec','محتوى الريكفري','المهام والكلام والأسئلة ورسائلك، ووقت كل خطوة')}
   ${it('ideas','صندوق الأفكار',data.ideas.length?`${data.ideas.length} فكرة تنتظر المراجعة`:'أفكار التعديل تنحفظ هنا لين يفتح التعديل')}
   ${it('sync','المزامنة',cloud.user?`متصل: ${esc(cloud.user.email||'')}`:'اربط الجوال واللابتوب بسيرفر مجاني')}
@@ -1164,8 +1166,12 @@ const WK={
     ملل:['الملل علامة إن الشي صار أسهل عليك، يعني تطورت.','الحماس يروح ويجي، والالتزام هو اللي يبقى.','مو لازم تستمتع عشان تبدأ. ابدأ، والمتعة أحياناً تجي بعدين.'],
     تعب:['يوم مصغّر أحسن من يوم مكسور.','التعب يقول لك خفف، مو وقف.','سلسلتك أهم من حجم يومك.'],
     'شي ثاني':['اللحظة هذي بتعدي، واللي تسويه فيها هو اللي يبقى.','مو لازم تحس إنك جاهز عشان تبدأ.']}};
+const WK_K=['موقف','زلة','ملل','تعب:جسم','تعب:نفس','شي ثاني'],WK_KN=k=>k.replace(':',' ');
+const WK_SEC=[['body','مهام الجسم','أول خطوة، أطول وحدة'],['env','تغيير المكان والجو',''],['q','أسئلة تكتب جوابها','تنختار 2 كل جلسة'],['read','كلام تقراه','']];
+const wkDef=()=>{const o={};WK_SEC.forEach(([s])=>{o[s]={};WK_K.forEach(k=>{const b=k.split(':')[0];o[s][k]=[...(s==='env'?(WK.env[k]||WK.env._):(WK[s][k]||WK[s][b]||[]))]})});return o};
+const wkP=()=>data.wkPool||wkDef();
 const wkRand=(a,n)=>{const c=[...a],o=[];while(o.length<n&&c.length)o.push(c.splice(Math.floor(Math.random()*c.length),1)[0]);return o};
-const wkPick=(o,k,n)=>{const L=(o[k]||o[k.split(':')[0]]||o['شي ثاني']||[]),rec=(data.wkRecent||[]),f=L.filter(t=>!rec.includes(t)),out=wkRand(f.length>=n?f:L,n);data.wkRecent=[...rec,...out].slice(-12);return out};
+const wkPick=(o,k,n)=>{const L=(o[k]||[]).filter(t=>String(t).trim()),rec=(data.wkRecent||[]),f=L.filter(t=>!rec.includes(t)),out=wkRand(f.length>=n?f:L,n);data.wkRecent=[...rec,...out].slice(-12);return out};
 const wkLeft=()=>Math.max(0,(data.weakLast||0)+WK_GAP-Date.now());
 const wkMedia=r=>allMedia().filter(x=>{const v=(data.mwk||{})[x.id];return v==='all'||v===r});
 function wkBtn(){const L=wkLeft();if(!L)return `<button class="btn ghost full" data-a="weakgo" style="margin-top:10px">لحظة ضعف</button>`;
@@ -1177,10 +1183,11 @@ function weakPickView(){const W=flow.wk;
   <div class="card"><b>كم قوة الضعف الحين؟</b><div class="opts">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="opt ${W.before===n?'on':''}" data-a="wkb" data-v="${n}" style="min-width:38px">${n}</button>`).join('')}</div></div>
   <div class="row"><button class="btn ghost" data-a="cancel">رجوع</button><button class="btn" data-a="wkstart" ${W.reason&&W.before&&(W.reason!=='تعب'||W.sub)?'':'disabled style="opacity:.5"'}>ابدأ</button></div>`}
 function buildWeak(){const W=flow.wk,k=W.reason==='تعب'?'تعب:'+W.sub:W.reason,steps=[];
-  steps.push({k:'act',t:wkPick(WK.body,k,1)[0],d:200});
-  const mid=[{k:'act',t:wkPick(WK.env,W.reason==='ملل'?'ملل':'_',1)[0],d:90}];
-  wkPick(WK.q,k,2).forEach(t=>mid.push({k:'q',t,d:80}));
-  wkPick(WK.read,W.reason,1).forEach(t=>mid.push({k:'read',t,d:30}));
+  const P=wkP(),mid=[];
+  wkPick(P.body,k,1).forEach(t=>steps.push({k:'act',t,d:200}));
+  wkPick(P.env,k,1).forEach(t=>mid.push({k:'act',t,d:90}));
+  wkPick(P.q,k,2).forEach(t=>mid.push({k:'q',t,d:80}));
+  wkPick(P.read,k,1).forEach(t=>mid.push({k:'read',t,d:30}));
   const M=wkRand(wkMedia(W.reason),1)[0];if(M)mid.push({k:'media',mid:M.id,d:+M.d||40});
   else if(data.letters&&data.letters.length)pickFresh(data.letters,1).forEach(x=>mid.push({k:'letter',t:x.t,d:40}));
   if(W.reason==='زلة')mid.push({k:'read',t:`عندك ${sunStats().good} يوم ناجح قبل هالزلة. زلة وحدة ما تمسحها.`,d:20});
@@ -1188,6 +1195,12 @@ function buildWeak(){const W=flow.wk,k=W.reason==='تعب'?'تعب:'+W.sub:W.rea
   steps.push(...mid,{k:'wstart',d:120},{k:'wrate',d:8});
   const tot=steps.reduce((a,x)=>a+x.d,0);if(tot<600)steps[0].d+=600-tot;
   return {type:'weak',level:1,reason:W.reason,sub:W.sub||'',before:W.before,after:null,task:null,steps,i:0,t0:Date.now(),answers:[],commit:''}}
+function weakcView(){const P=wkP(),k=WK_K.includes(edit)?edit:WK_K[0];
+  return `<h2>محتوى لحظة الضعف</h2><p class="muted">كل حالة لها محتواها. كل سطر = عنصر واحد، والجلسة تختار منها عشوائي. التعديل ينحفظ وأنت تكتب.</p>
+  <div class="opts">${WK_K.map(x=>`<button class="opt ${x===k?'on':''}" data-a="wkck" data-v="${x}">${WK_KN(x)}</button>`).join('')}</div>
+  ${WK_SEC.map(([s,n,h])=>`<div class="card"><b>${n}</b>${h?` <span class="muted">· ${h}</span>`:''}<textarea class="wkta" data-s="${s}" data-k="${k}" rows="${Math.max(4,(P[s][k]||[]).length+1)}" style="margin-top:8px">${esc((P[s][k]||[]).join('\n'))}</textarea><div class="muted" style="font-size:12px">${(P[s][k]||[]).filter(t=>t.trim()).length} عنصر</div></div>`).join('')}
+  <button class="btn ghost full" data-a="wkcreset" data-v="${k}">رجّع محتوى "${WK_KN(k)}" للأصلي</button>`}
+let wkcT=0;function wkcSave(s,k,v){if(!data.wkPool)data.wkPool=wkDef();data.wkPool[s][k]=v.split('\n').map(t=>t.trim()).filter(Boolean);clearTimeout(wkcT);wkcT=setTimeout(save,400)}
 function finishWeak(R){(data.weak=data.weak||[]).push({at:Date.now(),day:data.day,reason:R.reason,sub:R.sub,before:R.before,after:R.after,task:R.task,answers:R.answers})}
 /* ===== شمسك: تكبر مع كل يوم ناجح، وتخفت شوي لو أسبوعك ضعيف، بس ما تنطفي ===== */
 const SUN_N=['شرارة','جمرة','شعلة','نجمة صغيرة','شمس الفجر','شمس الضحى','شمس الظهر','شمس كاملة','شمس عملاقة','نجم عظيم'];
@@ -2264,6 +2277,7 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
+  if(e.target.classList.contains('wkta')){wkcSave(e.target.dataset.s,e.target.dataset.k,e.target.value);const c=e.target.nextElementSibling;if(c)c.textContent=e.target.value.split('\n').filter(t=>t.trim()).length+' عنصر'}
   if(e.target.classList.contains('mpitch')){const l=e.target.parentNode.querySelector('label');if(l)l.textContent=`طبقة الصوت (${pLbl(+e.target.value)})`}
   if(['swb','swb2','sww','sww2'].includes(e.target.id))swExplain();
   if(e.target.id==='sndvol'){const v=+e.target.value/100;sndSet({vol:v});if(SND.master)SND.master.gain.setTargetAtTime(v,SND.ctx.currentTime,.05)}
@@ -2478,6 +2492,8 @@ document.addEventListener('click',e=>{
   if(a==='wks'){flow.wk.sub=b.dataset.v;render()}
   if(a==='wkb'){flow.wk.before=+b.dataset.v;render()}
   if(a==='wkstart'){const W=flow.wk;if(!W.reason||!W.before||(W.reason==='تعب'&&!W.sub)||wkLeft())return;data.weakLast=Date.now();flow.rec=buildWeak();flow.stage='rec';save();render();window.scrollTo(0,0)}
+  if(a==='wkck'){edit=b.dataset.v;render();return}
+  if(a==='wkcreset'){const k=b.dataset.v;if(!data.wkPool)return;const D=wkDef();WK_SEC.forEach(([x])=>data.wkPool[x][k]=D[x][k]);save();render();return}
   if(a==='wtask'){flow.rec.task=b.dataset.v;save();render()}
   if(a==='wkafter'){flow.rec.after=+b.dataset.v;save();render()}
   if(a==='rec-next'||a==='rec-skip'){
@@ -2608,7 +2624,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['board','sync','lock','data','theme','rec','sound','home'];
+const NO_DRAFT=['weakc','board','sync','lock','data','theme','rec','sound','home'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
