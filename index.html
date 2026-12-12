@@ -408,6 +408,9 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .colp input{width:52px;height:52px;padding:0;border:2px solid var(--line);border-radius:50%;overflow:hidden;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
 .colp input::-webkit-color-swatch-wrapper{padding:0}.colp input::-webkit-color-swatch{border:0;border-radius:50%}.colp input::-moz-color-swatch{border:0;border-radius:50%}
 .only1>.card:first-child,.only1>.card:last-child,.only1 [data-a=addp],.only1 [data-a=delp]{display:none}
+.world .tw{animation:tw 3.2s ease-in-out infinite}.world .tw:nth-child(3){animation-delay:1.1s}.world .tw:nth-child(5){animation-delay:2s}
+@keyframes tw{50%{opacity:.25}}.world .wv{animation:wv 4s ease-in-out infinite}@keyframes wv{50%{transform:translateX(-6px)}}
+.world .lt{animation:lt 5s ease-in-out infinite}@keyframes lt{50%{opacity:.7}}
 </style>
 </head>
 <body>
@@ -823,7 +826,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:wakeCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})(),
+    start:worldArt()+recCard()+wakeCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})(),
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
     <button data-a="go" data-v="progress"><b>${a7==null?'—':Math.round(a7)}</b><span>معدل آخر 7 أيام</span></button>
@@ -831,7 +834,7 @@ function homeView(){
   </div>`,
     st:{cur:fs.cur,a7:a7==null?'—':Math.round(a7),dd:dd==null?'—':(dd>0?'+':'')+dd,ddc:dd==null?'inherit':dd>=0?'var(--mint)':'var(--coral)'},
     plan:data.trend&&data.trend.plan&&data.day-data.trend.planDay<=14?`<div class="card"><div class="muted">خطتك للرجوع للمسار</div><div class="quote">${esc(data.trend.plan)}</div></div>`:'',
-    newfeat:(data.base&&!data.base.bedTo?`<div class="card" style="border-color:var(--sand)"><b>${data.base.wake?'حدّث نافذة النوم':'جديد: نافذة النوم ووقت التسجيل'}</b><p class="muted">${data.base.wake?'صارت النافذة "من لين": نافذة لدخول الفراش ونافذة للاستيقاظ بدل السماح. التحديث مرة وحدة وبدون رمز.':'نافذة لدخول الفراش ونافذة للاستيقاظ، ووقت ثابت لتسجيل اليوم.'}</p><button class="btn ghost full" data-a="swsetup">جهّزها</button></div>`:'')+(data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:''),
+    newfeat:(data.base&&!data.base.bedTo?`<div class="card" style="border-color:var(--sand)"><b>${data.base.wake?'حدّث نافذة النوم':'جديد: نافذة النوم والاستيقاظ'}</b><p class="muted">${data.base.wake?'صارت النافذة "من لين": نافذة لدخول الفراش ونافذة للاستيقاظ بدل السماح. التحديث مرة وحدة وبدون رمز.':'نافذة لدخول الفراش ونافذة للاستيقاظ، وتأكيد الاستيقاظ بعد ما تقوم.'}</p><button class="btn ghost full" data-a="swsetup">جهّزها</button></div>`:'')+(data.base&&!data.base.maint?`<div class="card" style="border-color:var(--mint)"><b>جديد: الصيانة وحد الإجازة</b><p class="muted">التروش والحلاقة وأشياء دورية ثانية، وحد أدنى أسهل للأولويات في الإجازة.</p><button class="btn ghost full" data-a="newfeat">جهّزها</button></div>`:''),
     temps:tempsCard(),maint:maintCard(),levels:levelsCard(),days:daysCard,
     strip:daysStrip(),
     commit:data.commit?`<div class="card"><div class="muted">وعدك لنفسك أمس</div><div class="quote">${esc(data.commit)}</div></div>`:'',
@@ -1089,7 +1092,7 @@ function dataView(){
 }
 
 /* ===== التسجيل اليومي ===== */
-function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;render()}
+function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;const P0=recPend()[0];if(P0){flow.rec=recLoad(P0);flow.stage='rec'}render()}
 
 const activeSacs=()=>[...(data.base.sacs||[]),...((data.season&&data.season.sacs)||[])];
 function sacStreak(x){let n=0;for(let d=data.day-1;d>=x.start;d--){const r=data.log[d];if(r&&r.sac&&r.sac[x.id]===false)break;n++}return n}
@@ -1113,21 +1116,58 @@ function buildSacRecovery(){
   steps.push({k:'recommit',d:15,name:broken[0].n});
   return {type:'sac',level,steps,i:0,t0:Date.now(),answers:[],commit:'',ids:broken.map(x=>x.id)};
 }
+/* الريكفري ما يصير داخل التسجيل: ينحفظ "معلّق" ويطلع في الرئيسية، وتسويه متى ما تبي قبل التسجيل الجاي */
+const recPend=()=>data.recPend||(data.recPend=[]);
+const recLoad=P=>{const R=JSON.parse(JSON.stringify(P.R));R.pid=P.id;R.t0=Date.now();return R};
 function nextRec(){
-  if(!flow.recQ.length&&flow.trend&&!flow.trendDone){flow.trendDone=true;flow.rec=buildTrendRecovery();flow.stage='rec';return}
-  while(flow.recQ.length){const t=flow.recQ.shift();flow.rec=t==='found'?buildRecovery():buildSacRecovery();flow.stage='rec';return}
+  const R=flow.rec;
+  if(R&&R.pid){finishPend(R);delete flow.recDone[R.type];
+    const nx=recPend()[0];if(nx){flow.rec=recLoad(nx);flow.stage='rec';return}
+    flow.rec=null;if(flow.home){flow=null;view='home';return}
+    flow.trend=detectTrend();flow.stage='found';return}
   flow.rec=null;flow.stage='prios';
 }
+function queuePend(R,day){recPend().push({id:uid(),day,R})}
+function finishPend(R){const P=recPend().find(x=>x.id===R.pid);data.recPend=recPend().filter(x=>x.id!==R.pid);
+  const rec=data.log[P?P.day:data.day-1];if(!rec)return;rec.recAt=Date.now();
+  if(R.type==='found'){rec.rec={level:R.level,reason:R.reason,answers:R.answers};data.commit=R.commit||''}
+  if(R.type==='sac'){rec.srec={level:R.level,answers:R.answers,plan:R.commit};
+    activeSacs().forEach(x=>{if(R.ids.includes(x.id)){x.plan=R.commit;x.breaks=(x.breaks||0)+1}})}
+  if(R.type==='trend'){const TR=R;rec.trec={kind:TR.kind,act:TR.act,answers:TR.answers,plan:TR.commit};data.trend.last=data.day;data.trend.plan=TR.commit;data.trend.planDay=data.day;
+    if(TR.act==='hold')data.trend.holdUntil=data.day+8;
+    if(TR.act==='down'){const st=TR.steps.find(x=>x.k==='tact'),p=cur().prios.find(x=>x.n===st.weak);
+      if(p&&isLv(p)&&p.lv.cur>0){const from=p.lv.cur;p.lv.cur--;p.lv.ok=0;p.lv.hist.push({day:data.day,from,to:p.lv.cur,trend:true});
+        data.lvlNews={day:data.day,items:[`${p.n} نزلت لمستوى ${p.lv.cur+1} من ريكفري التراجع: ${lvMin(p)}`]}}}}}
+const REC_N={found:'ريكفري الأساس',sac:'ريكفري التضحيات',trend:'ريكفري التراجع'};
+/* العالم: شكل ثابت للتجربة، مو مربوط بالبيانات */
+function worldArt(){return `<div class="world" style="margin-bottom:12px"><svg viewBox="0 0 276 170" width="100%" role="img" aria-label="عالمك" style="display:block;border-radius:18px">
+<rect width="276" height="170" fill="#1b2340"/>
+<circle cx="214" cy="38" r="15" fill="#efe6c4"/><circle cx="221" cy="33" r="13" fill="#1b2340"/>
+<g fill="#efe6c4"><circle class="tw" cx="40" cy="26" r="1.4"/><circle cx="90" cy="16" r="1"/><circle class="tw" cx="130" cy="40" r="1.3"/><circle cx="170" cy="20" r="1"/><circle class="tw" cx="252" cy="70" r="1.2"/><circle cx="62" cy="62" r="1"/></g>
+<path d="M0 100 Q70 72 140 90 T276 82 V170 H0Z" fill="#26324a"/>
+<path d="M0 122 Q90 100 170 118 T276 110 V170 H0Z" fill="#2f4a3a"/>
+<path d="M-5 150 Q60 134 120 146 T281 138 V160 Q200 156 120 164 T-5 170Z" fill="#3d6f8f"/>
+<g stroke="#9fd3e6" stroke-width="1.5" stroke-linecap="round" class="wv"><path d="M30 152 h16"/><path d="M150 152 h20"/><path d="M222 146 h14"/></g>
+<rect x="48" y="92" width="5" height="30" fill="#4a3a2c"/><circle cx="50" cy="86" r="16" fill="#3f7d4e"/><circle cx="60" cy="95" r="10" fill="#4c9160"/>
+<rect x="96" y="100" width="4" height="22" fill="#4a3a2c"/><circle cx="98" cy="95" r="11" fill="#3f7d4e"/>
+<rect x="222" y="90" width="4" height="26" fill="#4a3a2c"/><circle cx="224" cy="84" r="12" fill="#4f7a55"/>
+<g fill="#e7b9c9"><circle cx="150" cy="128" r="3"/><circle cx="160" cy="131" r="3"/><circle cx="170" cy="127" r="3"/><circle cx="190" cy="130" r="2.5"/></g>
+<rect x="128" y="104" width="22" height="16" fill="#3a3028"/><path d="M125 105 L139 94 L153 105Z" fill="#5a4636"/><rect class="lt" x="136" y="110" width="6" height="6" fill="#f2c46b"/>
+</svg></div>`}
+function recCard(){const P=recPend();if(!P.length)return '';
+  return `<div class="card" style="border-color:var(--coral)"><b>عندك ريكفري</b>${P.map(x=>`<div class="muted" style="margin-top:6px">${REC_N[x.R.type]||'ريكفري'} · من يوم ${x.day}</div>`).join('')}
+    <p class="muted" style="margin:8px 0 10px">سوّه متى ما تبي. لو ما خلصته، يطلع لك إلزامي أول التسجيل الجاي.</p>
+    <button class="btn full" data-a="recgo">ابدأ الريكفري</button></div>`}
 /* المحتوى المربوط بالنوم أو الأسنان أو المدرسة يطلع بس لو هذا اللي خربته */
 const fOK=(x,M)=>!x.f||String(x.f).split(',').some(t=>M.includes(t));
-const brokeNow=()=>[(flow.sleep===false||Object.values(flow.wc||{}).includes(false)||data.wakeMiss)&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
-function buildRecovery(){
+const brokeNow=()=>!flow?[]:[(flow.sleep===false||Object.values(flow.wc||{}).includes(false))&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
+function buildRecovery(Mo){
   const level=Math.min(3,missStreak()+1);
-  const steps=[],M=brokeNow();
+  const steps=[],M=Mo||brokeNow();
   const P=data.recPool,C=data.recCfg;
   const F=cat=>(P[cat]||[]).filter(x=>fOK(x,M));
   const add=(k,x,cat)=>steps.push({k,t:x.t,d:+x.d||60,cat,id:x.id,pre:!!x.pre});
-  if(!flow.teeth)steps.push({k:'act',t:'فرّش أسنانك الحين. قبل أي شي ثاني.',d:C.teeth});
+  if(M.includes('teeth'))steps.push({k:'act',t:'فرّش أسنانك الحين. قبل أي شي ثاني.',d:C.teeth});
   pickFresh(F('body'),level===3?2:1).forEach(x=>add('act',x,'body'));
   pickFresh(F('read'),level).forEach(x=>add('read',x,'read'));
   if(level>=2)pickFresh(data.letters,1).forEach(x=>add('letter',x));
@@ -1207,7 +1247,8 @@ function flowView(){
     <div class="timer" id="tm"></div>
     <button class="btn warn full" data-a="rec-next" disabled>${last?(R.type==='sac'?'جددت قراري':R.type==='trend'?'رجعت للمسار':'رجعت. كمّل يومك'):st.k==='act'?'سويتها':'التالي'}</button>
     ${st.k==='act'&&st.pre?`<button class="btn ghost full" data-a="rec-pre" style="margin-top:8px">سويتها قبل</button>`:''}
-    ${DEV_SKIP?`<button class="btn ghost full" data-a="rec-skip" style="margin-top:8px">سكب (للاختبار)</button>`:''}`;
+    ${DEV_SKIP?`<button class="btn ghost full" data-a="rec-skip" style="margin-top:8px">سكب (للاختبار)</button>`:''}
+    ${flow.home?`<button class="lkforgot" data-a="reclater" style="display:block;margin:18px auto 0">أكمله بعدين (يبدأ من جديد)</button>`:R.pid?`<p class="muted" style="text-align:center;margin-top:14px">ريكفري من يوم ${(recPend().find(x=>x.id===R.pid)||{}).day||''} ما خلص، لازم يخلص قبل تسجيل اليوم.</p>`:''}`;
   }
   if(flow.stage==='prios'){
     const good=flow.sleep&&flow.teeth&&!(flow.schoolDay&&flow.school===false),sd=flow.schoolDay,off=!sd;
@@ -1264,20 +1305,13 @@ function saveDay(){
   if(MD.some(x=>!flow.m[x.id])){$('#err').textContent='جاوب على الصيانة المستحقة.';return}
   const nos=MD.find(x=>flow.m[x.id]==='snooze'&&(flow.msr[x.id]||'').length<3);if(nos){$('#err').textContent=`اكتب ليش أجّلت "${nos.n}".`;return}
   if(flow.date)data.lastLogDate=flow.date;
+  const pend=[];if(!flow.neutral){if(brokeNow().length)pend.push(buildRecovery());
+    if(Object.values(flow.sac||{}).includes(false))pend.push(buildSacRecovery());
+    if(flow.trend){const T=buildTrendRecovery();T.kind=flow.trend.kind;pend.push(T)}}
   Object.entries(flow.wc||{}).forEach(([d,v])=>wakeSet(+d,v));data.wakeMiss=false;
   const wP=winV2()&&!flow.wakeNow;
   const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;
-  const F=flow.recDone.found,S=flow.recDone.sac;
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
-  if(F)rec.rec={level:F.level,reason:F.reason,answers:F.answers};
-  if(S){rec.srec={level:S.level,answers:S.answers,plan:S.commit};
-    activeSacs().forEach(x=>{if(S.ids.includes(x.id)){x.plan=S.commit;x.breaks=(x.breaks||0)+1}})}
-  const TR=flow.recDone.trend;
-  if(TR){rec.trec={kind:flow.trend.kind,act:TR.act,answers:TR.answers,plan:TR.commit};data.trend.last=data.day;data.trend.plan=TR.commit;data.trend.planDay=data.day;
-    if(TR.act==='hold')data.trend.holdUntil=data.day+8;
-    if(TR.act==='down'){const st=TR.steps.find(x=>x.k==='tact'),p=cur().prios.find(x=>x.n===st.weak);
-      if(p&&isLv(p)&&p.lv.cur>0){const from=p.lv.cur;p.lv.cur--;p.lv.ok=0;p.lv.hist.push({day:data.day,from,to:p.lv.cur,trend:true});
-        data.lvlNews={day:data.day+1,items:[`${p.n} نزلت لمستوى ${p.lv.cur+1} من ريكفري التراجع: ${lvMin(p)}`]}}}}
   if(flow.neutral)rec.neutral=flow.neutral;
   if(maintList().length){const mr={done:[],over:[],snz:[]};
     maintList().forEach(x=>{const v=mDue(x)?flow.m[x.id]:null;
@@ -1288,7 +1322,7 @@ function saveDay(){
   if(TD.length){rec.temps={};TD.forEach(t=>{rec.temps[t.id]=flow.t[t.id];(t.done=t.done||{})[data.day]=flow.t[t.id]})}
   data.log[data.day]=rec;
   if(lt.trim())data.letters.push({id:uid(),t:lt.trim(),day:data.day,d:40,w:3});
-  data.commit=F?F.commit:'';
+  data.commit='';pend.forEach(R=>queuePend(R,data.day));
   activeSacs().forEach(x=>{if(flow.sac[x.id]===false)x.best=Math.max(x.best||0,sacStreak(x))});
   data.day++;
   tempsTick();
@@ -1302,7 +1336,7 @@ let pPeriod=7, charts=[], show14=false;
 const LOGS=()=>Object.keys(data.log).map(Number).sort((a,b)=>a-b).filter(d=>!data.log[d].neutral).map(d=>({d,...data.log[d]}));
 /* درجة اليوم من 100: الأساس 40 (النوم 20 + الأسنان 20) + الأولويات 60، وكل تضحية تنكسر تنقص 10 */
 function score(r){
-  const p=r.p||[];const pr=p.length?p.reduce((s,v)=>s+v,0)/(p.length*2):1;
+  const p=r.p||[],cap=data.noIdeal?1:2;const pr=p.length?p.reduce((s,v)=>s+Math.min(v,cap),0)/(p.length*cap):1;
   const br=r.sac?Object.values(r.sac).filter(v=>v===false).length:0;
   const f=r.schoolDay?(r.sleep?14:0)+(r.teeth?13:0)+(r.school?13:0):(r.sleep?20:0)+(r.teeth?20:0);
   const mo=r.maint&&r.maint.over?Math.min(MPEN_MAX,r.maint.over.length):0;
@@ -1770,7 +1804,7 @@ const wakeAt=r=>{if(!r||!r.date)return 0;const [y,m,d]=r.date.split('-').map(Num
 const wakePend=()=>winV2()?Object.keys(data.log).map(Number).sort((a,b)=>a-b).filter(d=>data.log[d]&&data.log[d].wakeP):[];
 const wakeReady=d=>true;
 const wakeDay=r=>r&&r.date?DAYN[new Date(wakeAt(r)).getDay()]:'';
-function wakeSet(d,v){const r=data.log[d];if(!r||!r.wakeP)return;r.wake=v;r.sleep=!!(r.bed&&v);delete r.wakeP;if(!v&&!r.neutral)data.wakeMiss=true}
+function wakeSet(d,v){const r=data.log[d];if(!r||!r.wakeP)return;r.wake=v;r.sleep=!!(r.bed&&v);delete r.wakeP}
 function wakeCard(){const P=wakePend().filter(wakeReady);if(!P.length)return '';
   return `<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${P.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt" data-a="wakec" data-d="${d}" data-v="1">إيه</button><button class="opt" data-a="wakec" data-d="${d}" data-v="0">لا</button></div>`).join('')}</div>`}
 function sleepWinForm(b,title,note){const W=b.logWin||{from:'20:00',to:'12:00'},g=b.grace||0;
@@ -2358,16 +2392,16 @@ document.addEventListener('click',e=>{
   if(a==='yn'){flow[b.dataset.f]=b.dataset.v==='1';if(b.dataset.f==='schoolDay'&&!flow.schoolDay)flow.school=null;
     if(b.dataset.f==='bed'||b.dataset.f==='wake')flow.sleep=winV2()&&!flow.wakeNow?flow.bed:flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake);render()}
   if(a==='wcf'){flow.wc[b.dataset.d]=b.dataset.v==='1';render()}
-  if(a==='wakec'){wakeSet(+b.dataset.d,b.dataset.v==='1');save();render()}
+  if(a==='wakec'){const d=+b.dataset.d,v=b.dataset.v==='1',r0=data.log[d];wakeSet(d,v);if(!v&&r0&&!r0.neutral)queuePend(buildRecovery(['sleep']),d);save();render()}
+  if(a==='recgo'){const P=recPend()[0];if(!P)return;flow={stage:'rec',home:true,recQ:[],recDone:{},rec:recLoad(P)};save();render();window.scrollTo(0,0)}
+  if(a==='reclater'){flow=null;save();render()}
   if(a==='found-next'){if(!foundReady())return;
     if(flow.neutral)flow.trend=null;
-    else if(brokeNow().length)flow.recQ.push('found');
-    if(activeSacs().length)flow.stage='sac';else{nextRec();save()}
+    if(activeSacs().length)flow.stage='sac';else{flow.stage='prios';save()}
     render()}
   if(a==='sacv'){flow.sac[b.dataset.id]=b.dataset.v==='1';render()}
   if(a==='sac-next'){if(activeSacs().some(x=>flow.sac[x.id]==null))return;
-    if(Object.values(flow.sac).includes(false))flow.recQ.push('sac');
-    nextRec();save();render()}
+    flow.stage='prios';save();render()}
   if(a==='reason'){flow.rec.reason=b.dataset.r;render()}
   if(a==='tact'){flow.rec.act=b.dataset.v;render()}
   if(a==='rec-next'||a==='rec-skip'){
