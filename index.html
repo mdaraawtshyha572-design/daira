@@ -1359,6 +1359,7 @@ function flowView(){
     <button class="btn warn full" data-a="rec-next" disabled>${last?(R.type==='weak'?'خلصت. أكمل مهمتي':R.type==='sac'?'جددت قراري':R.type==='trend'?'رجعت للمسار':'رجعت. كمّل يومك'):st.k==='act'?'سويتها':'التالي'}</button>
     ${st.k==='act'&&st.pre?`<button class="btn ghost full" data-a="rec-pre" style="margin-top:8px">سويتها قبل</button>`:''}
     ${DEV_SKIP?`<button class="btn ghost full" data-a="rec-skip" style="margin-top:8px">سكب (للاختبار)</button>`:''}
+    ${!R.pid&&R.type!=='weak'?`<button class="btn ghost full" data-a="reclater" style="margin-top:12px">اطلع (التسجيل ينلغي وتعيده)</button>${rskBox('')}`:''}
     ${R.pid?`${flow.home?'':`<p class="muted" style="text-align:center;margin-top:14px">ريكفري من يوم ${pendDays(recPend().find(x=>x.id===R.pid)||{day:''})} ما خلص، لازم يخلص قبل تسجيل اليوم.</p>`}<button class="btn ghost full" data-a="reclater" style="margin-top:12px">اطلع وأكمله بعدين</button><p class="muted" style="text-align:center;font-size:12px;margin:6px 0 0">يبقى معلّق ويبدأ من أوله، ولازم يخلص قبل التسجيل الجاي.</p>${rskBox(R.pid)}`:''}`;
   }
   if(flow.stage==='prios'){
@@ -2523,7 +2524,7 @@ document.addEventListener('click',e=>{
   if(a==='rskip'){const box=b.closest('.rsk'),i=box.querySelector('.rskc'),m=box.querySelector('.rskm'),pid=b.dataset.v;if(!i.value.trim())return;
     useCode(i.value).then(x=>{i.value='';if(x.err){m.textContent=x.err;return}
       if(x.type!=='recskip'){save();m.textContent=`هذا رمز ${GRANT_TXT[x.type]}، انحفظت الصلاحية`;return}
-      data.grants.recskip--;skipPend(pid);save();render();window.scrollTo(0,0)});return}
+      data.grants.recskip--;if(pid)skipPend(pid);else if(flow&&flow.rec){const R=flow.rec;R.skipped=true;data.changes.push({day:data.day,what:'تخطي '+(REC_N[R.type]||'ريكفري')+' برمز',reason:'—'});flow.recDone[R.type]=R;nextRec()}save();render();window.scrollTo(0,0)});return}
   if(a==='recgo'){const P=recPend()[0];if(!P)return;flow={stage:'rec',home:true,recQ:[],recDone:{},rec:recLoad(P)};save();render();window.scrollTo(0,0)}
   if(a==='reclater'){flow=null;view='home';save();render();window.scrollTo(0,0)}
   if(a==='found-next'){if(!foundReady())return;
