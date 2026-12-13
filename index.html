@@ -1359,7 +1359,7 @@ function flowView(){
     <button class="btn warn full" data-a="rec-next" disabled>${last?(R.type==='weak'?'خلصت. أكمل مهمتي':R.type==='sac'?'جددت قراري':R.type==='trend'?'رجعت للمسار':'رجعت. كمّل يومك'):st.k==='act'?'سويتها':'التالي'}</button>
     ${st.k==='act'&&st.pre?`<button class="btn ghost full" data-a="rec-pre" style="margin-top:8px">سويتها قبل</button>`:''}
     ${DEV_SKIP?`<button class="btn ghost full" data-a="rec-skip" style="margin-top:8px">سكب (للاختبار)</button>`:''}
-    ${flow.home&&R.type!=='weak'?`<button class="lkforgot" data-a="reclater" style="display:block;margin:18px auto 0">أكمله بعدين (يبدأ من جديد)</button>`:R.pid?`<p class="muted" style="text-align:center;margin-top:14px">ريكفري من يوم ${pendDays(recPend().find(x=>x.id===R.pid)||{day:''})} ما خلص، لازم يخلص قبل تسجيل اليوم.</p>`:''}${R.pid?rskBox(R.pid):''}`;
+    ${R.pid?`${flow.home?'':`<p class="muted" style="text-align:center;margin-top:14px">ريكفري من يوم ${pendDays(recPend().find(x=>x.id===R.pid)||{day:''})} ما خلص، لازم يخلص قبل تسجيل اليوم.</p>`}<button class="btn ghost full" data-a="reclater" style="margin-top:12px">اطلع وأكمله بعدين</button><p class="muted" style="text-align:center;font-size:12px;margin:6px 0 0">يبقى معلّق ويبدأ من أوله، ولازم يخلص قبل التسجيل الجاي.</p>${rskBox(R.pid)}`:''}`;
   }
   if(flow.stage==='prios'){
     const good=flow.sleep&&flow.teeth&&!(flow.schoolDay&&flow.school===false),sd=flow.schoolDay,off=!sd;
@@ -2525,7 +2525,7 @@ document.addEventListener('click',e=>{
       if(x.type!=='recskip'){save();m.textContent=`هذا رمز ${GRANT_TXT[x.type]}، انحفظت الصلاحية`;return}
       data.grants.recskip--;skipPend(pid);save();render();window.scrollTo(0,0)});return}
   if(a==='recgo'){const P=recPend()[0];if(!P)return;flow={stage:'rec',home:true,recQ:[],recDone:{},rec:recLoad(P)};save();render();window.scrollTo(0,0)}
-  if(a==='reclater'){flow=null;save();render()}
+  if(a==='reclater'){flow=null;view='home';save();render();window.scrollTo(0,0)}
   if(a==='found-next'){if(!foundReady())return;
     if(flow.neutral)flow.trend=null;
     if(activeSacs().length)flow.stage='sac';else{flow.stage='prios';save()}
