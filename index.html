@@ -1067,7 +1067,6 @@ function boardView(){
     ${x.type==='video'?`<div class="row" style="align-items:center;margin-top:8px"><div><label>السرعة</label><select class="mrate" data-id="${esc(x.id)}">${[.5,.6,.7,.8,.85,.9,1,1.25,1.5].map(r=>`<option value="${r}" ${fxOf(x.id).rate==r?'selected':''}>${r===1?'عادي':r+'×'}</option>`).join('')}</select></div>
       <div><label>طبقة الصوت (${pLbl(fxOf(x.id).pitch)})</label><input type="range" class="mpitch" data-id="${esc(x.id)}" min="-8" max="4" step="1" value="${fxOf(x.id).pitch}"></div></div>
       <p class="muted" style="margin:4px 0 0;font-size:12px">السرعة ما تغيّر الصوت. طبقة الصوت لحالها: يسار أغلظ وأعمق، يمين أحدّ، والنص عادي.</p>`:''}
-    <div class="row" style="align-items:center;margin-top:8px"><label style="margin:0">في لحظة الضعف</label><select class="mwk" data-id="${esc(x.id)}">${[['','ما يطلع'],['all','كل الحالات'],...wkCfg().reasons.map(r=>[r.k,r.n])].map(([v,t])=>`<option value="${v}" ${((data.mwk||{})[x.id]||'')===v?'selected':''}>${t}</option>`).join('')}</select></div>
     <button class="btn ghost full" data-a="mdel" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" style="margin-top:10px;color:var(--coral)">حذف من اللوحة</button></div>`;
   const L=allMedia();
   return `<h2>لوحة الأهداف</h2>
@@ -1175,6 +1174,14 @@ const wkSec=(k,s)=>Object.assign({},WK_SD[s],(wkCfg().sec[k]||{})[s]||{});
 const wkPoolOf=k=>{const P=data.wkPool||{},d=wkDefFor(k),o={};WK_SEC.forEach(([s])=>o[s]=(P[s]&&P[s][k])||d[s]);return o};
 function wkW(){if(!data.wkCfg)data.wkCfg={};const c=data.wkCfg;if(!c.reasons)c.reasons=WK_RDEF.map(([k,n])=>({k,n}));if(!c.sec)c.sec={};if(!data.wkPool)data.wkPool={};WK_SEC.forEach(([x])=>{if(!data.wkPool[x])data.wkPool[x]={}});return c}
 const wkName=k=>(wkCfg().reasons.find(x=>x.k===k)||{n:k}).n;
+const WK_KIND={act:'مهمة بمؤقت',q:'سؤال تكتب جوابه',read:'كلام تقراه',media:'مقطع من اللوحة'},WK_POS={first:'أول الجلسة',mid:'بالنص (ترتيب عشوائي)',last:'آخر الجلسة'};
+function wkBlocksDef(k){const P=wkPoolOf(k),S=x=>wkSec(k,x),m=allMedia().filter(x=>{const v=(data.mwk||{})[x.id];return v==='all'||v===k||v===k.split(':')[0]}).map(x=>x.id);
+  return [{id:'b1',n:'مهام الجسم',kind:'act',pos:'first',items:[...P.body],cnt:S('body').n,d:S('body').d},{id:'b2',n:'تغيير المكان والجو',kind:'act',pos:'mid',items:[...P.env],cnt:S('env').n,d:S('env').d},
+    {id:'b3',n:'أسئلة تكتب جوابها',kind:'q',pos:'mid',items:[...P.q],cnt:S('q').n,d:S('q').d},{id:'b4',n:'كلام تقراه',kind:'read',pos:'mid',items:[...P.read],cnt:S('read').n,d:S('read').d},
+    {id:'b5',n:'من لوحتك',kind:'media',pos:'mid',items:m,cnt:1,d:40}]}
+const wkBlocks=k=>((data.wkCfg||{}).blocks||{})[k]||wkBlocksDef(k);
+function wkBW(k){const c=wkW();c.blocks=c.blocks||{};if(!c.blocks[k])c.blocks[k]=JSON.parse(JSON.stringify(wkBlocksDef(k)));return c.blocks[k]}
+const mName=(m,i)=>m.cap||((m.type==='link'?'رابط':m.type==='video'?'مقطع':'صورة')+' '+(i+1));
 const wkRand=(a,n)=>{const c=[...a],o=[];while(o.length<n&&c.length)o.push(c.splice(Math.floor(Math.random()*c.length),1)[0]);return o};
 const wkPick=(o,k,n)=>{const L=(o||[]).filter(t=>String(t).trim()),rec=(data.wkRecent||[]),f=L.filter(t=>!rec.includes(t)),out=wkRand(f.length>=n?f:L,n);data.wkRecent=[...rec,...out].slice(-12);return out};
 const wkLeft=()=>Math.max(0,(data.weakLast||0)+wkCfg().gap*86400000-Date.now());
@@ -1186,17 +1193,15 @@ function weakPickView(){const W=flow.wk,C=wkCfg();
   <div class="card"><b>وش اللي صار؟</b><div class="opts">${C.reasons.map(x=>`<button class="opt ${W.reason===x.k?'on':''}" data-a="wkr" data-v="${esc(x.k)}">${esc(x.n)}</button>`).join('')}</div></div>
   <div class="card"><b>كم قوة الضعف الحين؟</b><div class="opts">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="opt ${W.before===n?'on':''}" data-a="wkb" data-v="${n}" style="min-width:38px">${n}</button>`).join('')}</div></div>
   <div class="row"><button class="btn ghost" data-a="cancel">رجوع</button><button class="btn" data-a="wkstart" ${W.reason&&W.before?'':'disabled style="opacity:.5"'}>ابدأ</button></div>`}
-function buildWeak(){const W=flow.wk,k=W.reason,C=wkCfg(),P=wkPoolOf(k),steps=[],mid=[];
-  const sec=x=>wkSec(k,x);
-  wkPick(P.body,k+'|b',sec('body').n).forEach((t,i)=>(i?mid:steps).push({k:'act',t,d:sec('body').d}));
-  wkPick(P.env,k+'|e',sec('env').n).forEach(t=>mid.push({k:'act',t,d:sec('env').d}));
-  wkPick(P.q,k+'|q',sec('q').n).forEach(t=>mid.push({k:'q',t,d:sec('q').d}));
-  wkPick(P.read,k+'|r',sec('read').n).forEach(t=>mid.push({k:'read',t,d:sec('read').d}));
-  const M=wkRand(wkMedia(k),1)[0];if(M)mid.push({k:'media',mid:M.id,d:+M.d||40});
-  else if(data.letters&&data.letters.length)pickFresh(data.letters,1).forEach(x=>mid.push({k:'letter',t:x.t,d:40}));
+function buildWeak(){const W=flow.wk,k=W.reason,C=wkCfg(),B=wkBlocks(k),first=[],mid=[],last=[];
+  B.forEach(b=>{const T=b.pos==='first'?first:b.pos==='last'?last:mid,n=Math.max(0,+b.cnt||0);if(!n)return;
+    if(b.kind==='media'){const L=allMedia(),ids=(b.items||[]).filter(id=>L.some(m=>m.id===id));wkRand(ids,n).forEach(id=>{const M=L.find(m=>m.id===id);T.push({k:'media',mid:id,d:+b.d||+M.d||40})})}
+    else wkPick(b.items,'',n).forEach(t=>T.push({k:b.kind,t,d:+b.d||60}))});
+  if(!B.some(b=>b.kind==='media'&&+b.cnt>0&&(b.items||[]).length)&&data.letters&&data.letters.length)pickFresh(data.letters,1).forEach(x=>mid.push({k:'letter',t:x.t,d:40}));
   if(k==='زلة')mid.push({k:'read',t:`عندك ${sunStats().good} يوم ناجح قبل هالزلة. زلة وحدة ما تمسحها.`,d:20});
   for(let i=mid.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mid[i],mid[j]]=[mid[j],mid[i]]}
-  steps.push(...mid);if(C.start>0)steps.push({k:'wstart',d:C.start});steps.push({k:'wrate',d:8});
+  const steps=[...first,...mid,...last];if(!steps.length)steps.push({k:'read',t:'خذ نفس عميق، وارجع لنفسك.',d:30});
+  if(C.start>0)steps.push({k:'wstart',d:C.start});steps.push({k:'wrate',d:8});
   const tot=steps.reduce((a,x)=>a+x.d,0),need=C.min*60;if(tot<need)steps[0].d+=need-tot;
   return {type:'weak',level:1,key:k,reason:wkName(k),sub:'',before:W.before,after:null,task:null,steps,i:0,t0:Date.now(),answers:[],commit:''}}
 function weakcView(){const C=wkCfg(),R=C.reasons,k=R.some(x=>x.k===edit)?edit:R[0].k,cr=R.find(x=>x.k===k),P=wkPoolOf(k);
@@ -1209,10 +1214,14 @@ function weakcView(){const C=wkCfg(),R=C.reasons,k=R.some(x=>x.k===edit)?edit:R[
   <div class="opts">${R.map(x=>`<button class="opt ${x.k===k?'on':''}" data-a="wkck" data-v="${esc(x.k)}">${esc(x.n)}</button>`).join('')}<button class="opt" data-a="wkadd">+ حالة جديدة</button></div>
   <div class="card"><label>اسم الحالة</label><input class="wkname" data-k="${esc(k)}" value="${esc(cr.n)}">
     ${R.length>1?`<button class="btn ghost full" data-a="wkdel" data-v="${esc(k)}" style="margin-top:8px;color:var(--coral)">حذف هالحالة</button>`:''}</div>
-  ${WK_SEC.map(([x,n])=>{const S=wkSec(k,x),L=P[x]||[];return `<div class="card"><b>${n}</b>
-    <div class="row" style="margin-top:6px"><div><label>كم واحد بالجلسة</label><select class="wks" data-k="${esc(k)}" data-s="${x}" data-f="n">${[0,1,2,3,4,5].map(i=>`<option value="${i}" ${S.n===i?'selected':''}>${i}</option>`).join('')}</select></div>
-    <div><label>ثواني لكل واحد</label><input type="number" class="wks" data-k="${esc(k)}" data-s="${x}" data-f="d" min="5" max="900" step="5" value="${S.d}"></div></div>
-    <textarea class="wkta" data-s="${x}" data-k="${esc(k)}" rows="${Math.max(4,L.length+1)}" placeholder="كل سطر عنصر">${esc(L.join('\n'))}</textarea><div class="muted" style="font-size:12px">${L.length} عنصر</div></div>`}).join('')}
+  <p class="muted" style="margin:14px 0 4px">الأقسام: كل قسم نوع من الخطوات. تقدر تضيف وتحذف وتغيّر نوعه ومكانه.</p>
+  ${wkBlocks(k).map((b,i)=>{const sel=(f,o)=>`<select class="wkb" data-k="${esc(k)}" data-i="${i}" data-f="${f}">${Object.entries(o).map(([v,t])=>`<option value="${v}" ${String(b[f])===v?'selected':''}>${t}</option>`).join('')}</select>`;
+    const ML=allMedia();return `<div class="card"><div class="row" style="align-items:center"><input class="wkbn" data-k="${esc(k)}" data-i="${i}" value="${esc(b.n)}" style="font-weight:700"><button class="btn ghost" data-a="wkbdel" data-k="${esc(k)}" data-i="${i}" style="flex:none;width:auto;padding:8px 12px;color:var(--coral)">حذف</button></div>
+    <div class="row" style="margin-top:6px"><div><label>النوع</label>${sel('kind',WK_KIND)}</div><div><label>مكانه</label>${sel('pos',WK_POS)}</div></div>
+    <div class="row"><div><label>كم واحد بالجلسة</label>${sel('cnt',{0:'0',1:'1',2:'2',3:'3',4:'4',5:'5'})}</div><div><label>ثواني لكل واحد</label><input type="number" class="wkb" data-k="${esc(k)}" data-i="${i}" data-f="d" min="5" max="900" step="5" value="${b.d}"></div></div>
+    ${b.kind==='media'?(ML.length?`<div style="margin-top:6px">${ML.map((m,j)=>`<label class="chk"><input type="checkbox" class="wkbm" data-k="${esc(k)}" data-i="${i}" data-id="${esc(m.id)}" ${(b.items||[]).includes(m.id)?'checked':''}> ${esc(mName(m,j))}</label>`).join('')}</div><div class="muted" style="font-size:12px">${(b.items||[]).filter(id=>ML.some(m=>m.id===id)).length} مختار</div>`:'<p class="muted">اللوحة فاضية. ضيف صور أو مقاطع من صفحة اللوحة أول.</p>')
+      :`<textarea class="wkbt" data-k="${esc(k)}" data-i="${i}" rows="${Math.max(3,(b.items||[]).length+1)}" placeholder="كل سطر عنصر" style="margin-top:6px">${esc((b.items||[]).join('\n'))}</textarea><div class="muted" style="font-size:12px">${(b.items||[]).length} عنصر</div>`}</div>`}).join('')}
+  <button class="btn ghost full" data-a="wkbadd" data-k="${esc(k)}">+ قسم جديد</button>
   <button class="btn ghost full" data-a="wkcreset" data-v="${esc(k)}">رجّع "${esc(cr.n)}" للأصلي</button>`}
 let wkcT=0;const wkcLater=()=>{clearTimeout(wkcT);wkcT=setTimeout(save,400)};
 function wkcSave(x,k,v){wkW();data.wkPool[x][k]=v.split('\n').map(t=>t.trim()).filter(Boolean);wkcLater()}
@@ -2292,6 +2301,8 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
+  if(e.target.classList.contains('wkbn')){const B=wkBW(e.target.dataset.k)[+e.target.dataset.i];if(B){B.n=e.target.value;wkcLater()}}
+  if(e.target.classList.contains('wkbt')){const B=wkBW(e.target.dataset.k)[+e.target.dataset.i];if(B){B.items=e.target.value.split('\n').map(t=>t.trim()).filter(Boolean);wkcLater();const c=e.target.nextElementSibling;if(c)c.textContent=B.items.length+' عنصر'}}
   if(e.target.classList.contains('wkname')){const c=wkW(),R=c.reasons.find(x=>x.k===e.target.dataset.k);if(R){R.n=e.target.value.trim()||'حالة';wkcLater();const o=[...document.querySelectorAll('[data-a=wkck]')].find(x=>x.dataset.v===R.k);if(o)o.textContent=R.n}}
   if(e.target.classList.contains('wkta')){wkcSave(e.target.dataset.s,e.target.dataset.k,e.target.value);const c=e.target.nextElementSibling;if(c)c.textContent=e.target.value.split('\n').filter(t=>t.trim()).length+' عنصر'}
   if(e.target.classList.contains('mpitch')){const l=e.target.parentNode.querySelector('label');if(l)l.textContent=`طبقة الصوت (${pLbl(+e.target.value)})`}
@@ -2309,6 +2320,11 @@ document.addEventListener('change',async e=>{
   if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){sndUnlock();ambPlay()}else{if(SND.ctx)ambStop(1.5);if(SND.el)SND.el.pause()}setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
   if(t.id==='sndpick'){sndSet({pick:t.value});if(sndCfg().amb){actx();ambPlay()}return}
   if(t.id==='sndmute'){sndSet({mute:t.checked});sndUnlock();return}
+  if(t.classList.contains('wkb')){const B=wkBW(t.dataset.k)[+t.dataset.i];if(!B)return;const f=t.dataset.f;
+    if(f==='kind'){const was=B.kind==='media';B.kind=t.value;if(was!==(t.value==='media'))B.items=[];save();render();return}
+    if(f==='pos'){B.pos=t.value;save();return}
+    const v=Math.round(+t.value);if(isNaN(v))return;B[f]=f==='cnt'?Math.max(0,Math.min(5,v)):Math.max(5,Math.min(900,v));t.value=B[f];save();return}
+  if(t.classList.contains('wkbm')){const B=wkBW(t.dataset.k)[+t.dataset.i];if(!B)return;B.items=(B.items||[]).filter(x=>x!==t.dataset.id);if(t.checked)B.items.push(t.dataset.id);save();const c=t.closest('.card').querySelector('.muted[style*="12px"]');if(c)c.textContent=B.items.length+' مختار';return}
   if(t.classList.contains('wkg')){const c=wkW(),f=t.dataset.f,v=Math.round(+t.value);if(!isNaN(v)){c[f]=Math.max(f==='start'?0:1,Math.min(f==='start'?900:60,v));t.value=c[f];save()}return}
   if(t.classList.contains('wks')){const c=wkW(),k=t.dataset.k,x=t.dataset.s,f=t.dataset.f,v=Math.round(+t.value);if(!isNaN(v)){c.sec[k]=c.sec[k]||{};c.sec[k][x]=Object.assign({},c.sec[k][x],{[f]:f==='n'?Math.max(0,Math.min(5,v)):Math.max(5,Math.min(900,v))});t.value=c.sec[k][x][f];save()}return}
   if(t.classList.contains('mwk')){data.mwk=data.mwk||{};if(t.value)data.mwk[t.dataset.id]=t.value;else delete data.mwk[t.dataset.id];save();return}
@@ -2510,9 +2526,11 @@ document.addEventListener('click',e=>{
   if(a==='wkb'){flow.wk.before=+b.dataset.v;render()}
   if(a==='wkstart'){const W=flow.wk;if(!W.reason||!W.before||wkLeft())return;data.weakLast=Date.now();flow.rec=buildWeak();flow.stage='rec';save();render();window.scrollTo(0,0)}
   if(a==='wkck'){edit=b.dataset.v;render();return}
-  if(a==='wkcreset'){const k=b.dataset.v,c=wkW();WK_SEC.forEach(([x])=>delete data.wkPool[x][k]);delete c.sec[k];const R=c.reasons.find(x=>x.k===k),D=WK_RDEF.find(x=>x[0]===k);if(R&&D)R.n=D[1];save();render();return}
+  if(a==='wkcreset'){const k=b.dataset.v,c=wkW();WK_SEC.forEach(([x])=>delete data.wkPool[x][k]);delete c.sec[k];if(c.blocks)delete c.blocks[k];const R=c.reasons.find(x=>x.k===k),D=WK_RDEF.find(x=>x[0]===k);if(R&&D)R.n=D[1];save();render();return}
+  if(a==='wkbadd'){wkBW(b.dataset.k).push({id:uid(),n:'قسم جديد',kind:'act',pos:'mid',items:[],cnt:1,d:60});save();render();return}
+  if(a==='wkbdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟';return}wkBW(b.dataset.k).splice(+b.dataset.i,1);save();render();return}
   if(a==='wkadd'){const c=wkW(),k='r'+uid();c.reasons.push({k,n:'حالة جديدة'});edit=k;save();render();return}
-  if(a==='wkdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}const k=b.dataset.v,c=wkW();c.reasons=c.reasons.filter(x=>x.k!==k);WK_SEC.forEach(([x])=>delete data.wkPool[x][k]);delete c.sec[k];edit=null;save();render();return}
+  if(a==='wkdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}const k=b.dataset.v,c=wkW();c.reasons=c.reasons.filter(x=>x.k!==k);WK_SEC.forEach(([x])=>delete data.wkPool[x][k]);delete c.sec[k];if(c.blocks)delete c.blocks[k];edit=null;save();render();return}
   if(a==='wtask'){flow.rec.task=b.dataset.v;save();render()}
   if(a==='wkafter'){flow.rec.after=+b.dataset.v;save();render()}
   if(a==='rec-next'||a==='rec-skip'){
