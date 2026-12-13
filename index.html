@@ -1067,7 +1067,7 @@ function boardView(){
     ${x.type==='video'?`<div class="row" style="align-items:center;margin-top:8px"><div><label>السرعة</label><select class="mrate" data-id="${esc(x.id)}">${[.5,.6,.7,.8,.85,.9,1,1.25,1.5].map(r=>`<option value="${r}" ${fxOf(x.id).rate==r?'selected':''}>${r===1?'عادي':r+'×'}</option>`).join('')}</select></div>
       <div><label>طبقة الصوت (${pLbl(fxOf(x.id).pitch)})</label><input type="range" class="mpitch" data-id="${esc(x.id)}" min="-8" max="4" step="1" value="${fxOf(x.id).pitch}"></div></div>
       <p class="muted" style="margin:4px 0 0;font-size:12px">السرعة ما تغيّر الصوت. طبقة الصوت لحالها: يسار أغلظ وأعمق، يمين أحدّ، والنص عادي.</p>`:''}
-    <div class="row" style="align-items:center;margin-top:8px"><label style="margin:0">في لحظة الضعف</label><select class="mwk" data-id="${esc(x.id)}">${[['','ما يطلع'],['all','كل الحالات'],...WK_R.map(r=>[r,r])].map(([v,t])=>`<option value="${v}" ${((data.mwk||{})[x.id]||'')===v?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="row" style="align-items:center;margin-top:8px"><label style="margin:0">في لحظة الضعف</label><select class="mwk" data-id="${esc(x.id)}">${[['','ما يطلع'],['all','كل الحالات'],...wkCfg().reasons.map(r=>[r.k,r.n])].map(([v,t])=>`<option value="${v}" ${((data.mwk||{})[x.id]||'')===v?'selected':''}>${t}</option>`).join('')}</select></div>
     <button class="btn ghost full" data-a="mdel" data-id="${esc(x.id)}" data-kind="${x.type==='link'?'link':'m'}" style="margin-top:10px;color:var(--coral)">حذف من اللوحة</button></div>`;
   const L=allMedia();
   return `<h2>لوحة الأهداف</h2>
@@ -1145,7 +1145,7 @@ function finishPend(R){const P=recPend().find(x=>x.id===R.pid);data.recPend=recP
         data.lvlNews={day:data.day,items:[`${p.n} نزلت لمستوى ${p.lv.cur+1} من ريكفري التراجع: ${lvMin(p)}`]}}}}}
 const REC_N={found:'ريكفري الأساس',sac:'ريكفري التضحيات',trend:'ريكفري التراجع'};
 /* ===== لحظة ضعف: جلسة 10 دقايق على الأقل، مسار مختلف لكل سبب، مرة كل 5 أيام ===== */
-const WK_GAP=5*86400000,WK_R=['موقف','زلة','ملل','تعب','شي ثاني'];
+
 const WK={
   body:{موقف:['20 ضغطة الحين، بسرعة وبكل قوتك','امش بسرعة برا الغرفة لين يخلص الوقت','اضغط كفوفك على بعض بقوة 10 ثواني وارخها، وكررها لين يخلص الوقت','تنفس: شهيق 4 ثواني، وزفير طويل 8 ثواني. كرر لين يخلص الوقت','30 قرفصاء، وبعدها امش في مكانك'],
     زلة:['قوم من مكانك واطلع من الغرفة اللي صارت فيها الزلة','اغسل وجهك ويدينك بموية باردة، على مهلك','تنفس: شهيق 4، حبس 4، زفير 6. كرر لين يخلص الوقت','امش على مهلك برا الغرفة بدون جوال'],
@@ -1166,41 +1166,56 @@ const WK={
     ملل:['الملل علامة إن الشي صار أسهل عليك، يعني تطورت.','الحماس يروح ويجي، والالتزام هو اللي يبقى.','مو لازم تستمتع عشان تبدأ. ابدأ، والمتعة أحياناً تجي بعدين.'],
     تعب:['يوم مصغّر أحسن من يوم مكسور.','التعب يقول لك خفف، مو وقف.','سلسلتك أهم من حجم يومك.'],
     'شي ثاني':['اللحظة هذي بتعدي، واللي تسويه فيها هو اللي يبقى.','مو لازم تحس إنك جاهز عشان تبدأ.']}};
-const WK_K=['موقف','زلة','ملل','تعب:جسم','تعب:نفس','شي ثاني'],WK_KN=k=>k.replace(':',' ');
-const WK_SEC=[['body','مهام الجسم','أول خطوة، أطول وحدة'],['env','تغيير المكان والجو',''],['q','أسئلة تكتب جوابها','تنختار 2 كل جلسة'],['read','كلام تقراه','']];
-const wkDef=()=>{const o={};WK_SEC.forEach(([s])=>{o[s]={};WK_K.forEach(k=>{const b=k.split(':')[0];o[s][k]=[...(s==='env'?(WK.env[k]||WK.env._):(WK[s][k]||WK[s][b]||[]))]})});return o};
-const wkP=()=>data.wkPool||wkDef();
+const WK_SEC=[['body','مهام الجسم'],['env','تغيير المكان والجو'],['q','أسئلة تكتب جوابها'],['read','كلام تقراه']];
+const WK_SD={body:{n:1,d:200},env:{n:1,d:90},q:{n:2,d:80},read:{n:1,d:30}};
+const WK_RDEF=[['موقف','موقف'],['زلة','زلة'],['ملل','ملل'],['تعب:جسم','تعب جسم'],['تعب:نفس','تعب نفس'],['شي ثاني','شي ثاني']];
+const wkDefFor=k=>{const b=k.split(':')[0],o={};WK_SEC.forEach(([s])=>o[s]=[...(s==='env'?(WK.env[k]||WK.env._):(WK[s][k]||WK[s][b]||WK[s]['شي ثاني']||[]))]);return o};
+const wkCfg=()=>{const c=data.wkCfg||{};return {gap:c.gap||5,min:c.min||10,start:c.start!=null?c.start:120,reasons:c.reasons||WK_RDEF.map(([k,n])=>({k,n})),sec:c.sec||{}}};
+const wkSec=(k,s)=>Object.assign({},WK_SD[s],(wkCfg().sec[k]||{})[s]||{});
+const wkPoolOf=k=>{const P=data.wkPool||{},d=wkDefFor(k),o={};WK_SEC.forEach(([s])=>o[s]=(P[s]&&P[s][k])||d[s]);return o};
+function wkW(){if(!data.wkCfg)data.wkCfg={};const c=data.wkCfg;if(!c.reasons)c.reasons=WK_RDEF.map(([k,n])=>({k,n}));if(!c.sec)c.sec={};if(!data.wkPool)data.wkPool={};WK_SEC.forEach(([x])=>{if(!data.wkPool[x])data.wkPool[x]={}});return c}
+const wkName=k=>(wkCfg().reasons.find(x=>x.k===k)||{n:k}).n;
 const wkRand=(a,n)=>{const c=[...a],o=[];while(o.length<n&&c.length)o.push(c.splice(Math.floor(Math.random()*c.length),1)[0]);return o};
-const wkPick=(o,k,n)=>{const L=(o[k]||[]).filter(t=>String(t).trim()),rec=(data.wkRecent||[]),f=L.filter(t=>!rec.includes(t)),out=wkRand(f.length>=n?f:L,n);data.wkRecent=[...rec,...out].slice(-12);return out};
-const wkLeft=()=>Math.max(0,(data.weakLast||0)+WK_GAP-Date.now());
-const wkMedia=r=>allMedia().filter(x=>{const v=(data.mwk||{})[x.id];return v==='all'||v===r});
+const wkPick=(o,k,n)=>{const L=(o||[]).filter(t=>String(t).trim()),rec=(data.wkRecent||[]),f=L.filter(t=>!rec.includes(t)),out=wkRand(f.length>=n?f:L,n);data.wkRecent=[...rec,...out].slice(-12);return out};
+const wkLeft=()=>Math.max(0,(data.weakLast||0)+wkCfg().gap*86400000-Date.now());
+const wkMedia=k=>allMedia().filter(x=>{const v=(data.mwk||{})[x.id];return v==='all'||v===k||v===k.split(':')[0]});
 function wkBtn(){const L=wkLeft();if(!L)return `<button class="btn ghost full" data-a="weakgo" style="margin-top:10px">لحظة ضعف</button>`;
   const th=Math.ceil(L/3600000),d=Math.floor(th/24),h=th%24;return `<button class="btn ghost full" disabled style="margin-top:10px;opacity:.5">لحظة ضعف · تفتح بعد ${d?d+' يوم':''}${d&&h?' و':''}${h?h+' ساعة':''}</button>`}
-function weakPickView(){const W=flow.wk;
-  return `<h2>لحظة ضعف</h2><p class="muted">جلسة 10 دقايق على الأقل، وما تقدر تتخطى خطواتها. أول ما تبدأ، ما تنفتح مرة ثانية إلا بعد 5 أيام.</p>
-  <div class="card"><b>وش اللي صار؟</b><div class="opts">${WK_R.map(r=>`<button class="opt ${W.reason===r?'on':''}" data-a="wkr" data-v="${r}">${r}</button>`).join('')}</div>
-  ${W.reason==='تعب'?`<b style="display:block;margin-top:14px">تعب جسم ولا تعب نفس؟</b><div class="opts"><button class="opt ${W.sub==='جسم'?'on':''}" data-a="wks" data-v="جسم">جسم</button><button class="opt ${W.sub==='نفس'?'on':''}" data-a="wks" data-v="نفس">نفس</button></div>`:''}</div>
+function weakPickView(){const W=flow.wk,C=wkCfg();
+  return `<h2>لحظة ضعف</h2><p class="muted">جلسة ${C.min} دقايق على الأقل، وما تقدر تتخطى خطواتها. أول ما تبدأ، ما تنفتح مرة ثانية إلا بعد ${C.gap} ${C.gap===1?'يوم':'أيام'}.</p>
+  <div class="card"><b>وش اللي صار؟</b><div class="opts">${C.reasons.map(x=>`<button class="opt ${W.reason===x.k?'on':''}" data-a="wkr" data-v="${esc(x.k)}">${esc(x.n)}</button>`).join('')}</div></div>
   <div class="card"><b>كم قوة الضعف الحين؟</b><div class="opts">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="opt ${W.before===n?'on':''}" data-a="wkb" data-v="${n}" style="min-width:38px">${n}</button>`).join('')}</div></div>
-  <div class="row"><button class="btn ghost" data-a="cancel">رجوع</button><button class="btn" data-a="wkstart" ${W.reason&&W.before&&(W.reason!=='تعب'||W.sub)?'':'disabled style="opacity:.5"'}>ابدأ</button></div>`}
-function buildWeak(){const W=flow.wk,k=W.reason==='تعب'?'تعب:'+W.sub:W.reason,steps=[];
-  const P=wkP(),mid=[];
-  wkPick(P.body,k,1).forEach(t=>steps.push({k:'act',t,d:200}));
-  wkPick(P.env,k,1).forEach(t=>mid.push({k:'act',t,d:90}));
-  wkPick(P.q,k,2).forEach(t=>mid.push({k:'q',t,d:80}));
-  wkPick(P.read,k,1).forEach(t=>mid.push({k:'read',t,d:30}));
-  const M=wkRand(wkMedia(W.reason),1)[0];if(M)mid.push({k:'media',mid:M.id,d:+M.d||40});
+  <div class="row"><button class="btn ghost" data-a="cancel">رجوع</button><button class="btn" data-a="wkstart" ${W.reason&&W.before?'':'disabled style="opacity:.5"'}>ابدأ</button></div>`}
+function buildWeak(){const W=flow.wk,k=W.reason,C=wkCfg(),P=wkPoolOf(k),steps=[],mid=[];
+  const sec=x=>wkSec(k,x);
+  wkPick(P.body,k+'|b',sec('body').n).forEach((t,i)=>(i?mid:steps).push({k:'act',t,d:sec('body').d}));
+  wkPick(P.env,k+'|e',sec('env').n).forEach(t=>mid.push({k:'act',t,d:sec('env').d}));
+  wkPick(P.q,k+'|q',sec('q').n).forEach(t=>mid.push({k:'q',t,d:sec('q').d}));
+  wkPick(P.read,k+'|r',sec('read').n).forEach(t=>mid.push({k:'read',t,d:sec('read').d}));
+  const M=wkRand(wkMedia(k),1)[0];if(M)mid.push({k:'media',mid:M.id,d:+M.d||40});
   else if(data.letters&&data.letters.length)pickFresh(data.letters,1).forEach(x=>mid.push({k:'letter',t:x.t,d:40}));
-  if(W.reason==='زلة')mid.push({k:'read',t:`عندك ${sunStats().good} يوم ناجح قبل هالزلة. زلة وحدة ما تمسحها.`,d:20});
+  if(k==='زلة')mid.push({k:'read',t:`عندك ${sunStats().good} يوم ناجح قبل هالزلة. زلة وحدة ما تمسحها.`,d:20});
   for(let i=mid.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mid[i],mid[j]]=[mid[j],mid[i]]}
-  steps.push(...mid,{k:'wstart',d:120},{k:'wrate',d:8});
-  const tot=steps.reduce((a,x)=>a+x.d,0);if(tot<600)steps[0].d+=600-tot;
-  return {type:'weak',level:1,reason:W.reason,sub:W.sub||'',before:W.before,after:null,task:null,steps,i:0,t0:Date.now(),answers:[],commit:''}}
-function weakcView(){const P=wkP(),k=WK_K.includes(edit)?edit:WK_K[0];
-  return `<h2>محتوى لحظة الضعف</h2><p class="muted">كل حالة لها محتواها. كل سطر = عنصر واحد، والجلسة تختار منها عشوائي. التعديل ينحفظ وأنت تكتب.</p>
-  <div class="opts">${WK_K.map(x=>`<button class="opt ${x===k?'on':''}" data-a="wkck" data-v="${x}">${WK_KN(x)}</button>`).join('')}</div>
-  ${WK_SEC.map(([s,n,h])=>`<div class="card"><b>${n}</b>${h?` <span class="muted">· ${h}</span>`:''}<textarea class="wkta" data-s="${s}" data-k="${k}" rows="${Math.max(4,(P[s][k]||[]).length+1)}" style="margin-top:8px">${esc((P[s][k]||[]).join('\n'))}</textarea><div class="muted" style="font-size:12px">${(P[s][k]||[]).filter(t=>t.trim()).length} عنصر</div></div>`).join('')}
-  <button class="btn ghost full" data-a="wkcreset" data-v="${k}">رجّع محتوى "${WK_KN(k)}" للأصلي</button>`}
-let wkcT=0;function wkcSave(s,k,v){if(!data.wkPool)data.wkPool=wkDef();data.wkPool[s][k]=v.split('\n').map(t=>t.trim()).filter(Boolean);clearTimeout(wkcT);wkcT=setTimeout(save,400)}
+  steps.push(...mid);if(C.start>0)steps.push({k:'wstart',d:C.start});steps.push({k:'wrate',d:8});
+  const tot=steps.reduce((a,x)=>a+x.d,0),need=C.min*60;if(tot<need)steps[0].d+=need-tot;
+  return {type:'weak',level:1,key:k,reason:wkName(k),sub:'',before:W.before,after:null,task:null,steps,i:0,t0:Date.now(),answers:[],commit:''}}
+function weakcView(){const C=wkCfg(),R=C.reasons,k=R.some(x=>x.k===edit)?edit:R[0].k,cr=R.find(x=>x.k===k),P=wkPoolOf(k);
+  return `<h2>محتوى لحظة الضعف</h2><p class="muted">كل شي هنا تقدر تغيّره. كل سطر في الخانات = عنصر واحد، والجلسة تختار منها عشوائي. التعديل ينحفظ لحاله.</p>
+  <div class="card"><b>الإعدادات العامة</b>
+    <div class="row" style="margin-top:6px"><div><label>تنفتح كل كم يوم</label><input type="number" class="wkg" data-f="gap" min="1" max="60" value="${C.gap}"></div>
+    <div><label>أقل مدة للجلسة (دقايق)</label><input type="number" class="wkg" data-f="min" min="1" max="60" value="${C.min}"></div></div>
+    <label>مدة "أصغر خطوة" بالثواني (0 = بدونها)</label><input type="number" class="wkg" data-f="start" min="0" max="900" step="10" value="${C.start}"></div>
+  <h3 style="margin:18px 0 8px">الحالات</h3>
+  <div class="opts">${R.map(x=>`<button class="opt ${x.k===k?'on':''}" data-a="wkck" data-v="${esc(x.k)}">${esc(x.n)}</button>`).join('')}<button class="opt" data-a="wkadd">+ حالة جديدة</button></div>
+  <div class="card"><label>اسم الحالة</label><input class="wkname" data-k="${esc(k)}" value="${esc(cr.n)}">
+    ${R.length>1?`<button class="btn ghost full" data-a="wkdel" data-v="${esc(k)}" style="margin-top:8px;color:var(--coral)">حذف هالحالة</button>`:''}</div>
+  ${WK_SEC.map(([x,n])=>{const S=wkSec(k,x),L=P[x]||[];return `<div class="card"><b>${n}</b>
+    <div class="row" style="margin-top:6px"><div><label>كم واحد بالجلسة</label><select class="wks" data-k="${esc(k)}" data-s="${x}" data-f="n">${[0,1,2,3,4,5].map(i=>`<option value="${i}" ${S.n===i?'selected':''}>${i}</option>`).join('')}</select></div>
+    <div><label>ثواني لكل واحد</label><input type="number" class="wks" data-k="${esc(k)}" data-s="${x}" data-f="d" min="5" max="900" step="5" value="${S.d}"></div></div>
+    <textarea class="wkta" data-s="${x}" data-k="${esc(k)}" rows="${Math.max(4,L.length+1)}" placeholder="كل سطر عنصر">${esc(L.join('\n'))}</textarea><div class="muted" style="font-size:12px">${L.length} عنصر</div></div>`}).join('')}
+  <button class="btn ghost full" data-a="wkcreset" data-v="${esc(k)}">رجّع "${esc(cr.n)}" للأصلي</button>`}
+let wkcT=0;const wkcLater=()=>{clearTimeout(wkcT);wkcT=setTimeout(save,400)};
+function wkcSave(x,k,v){wkW();data.wkPool[x][k]=v.split('\n').map(t=>t.trim()).filter(Boolean);wkcLater()}
 function finishWeak(R){(data.weak=data.weak||[]).push({at:Date.now(),day:data.day,reason:R.reason,sub:R.sub,before:R.before,after:R.after,task:R.task,answers:R.answers})}
 /* ===== شمسك: تكبر مع كل يوم ناجح، وتخفت شوي لو أسبوعك ضعيف، بس ما تنطفي ===== */
 const SUN_N=['شرارة','جمرة','شعلة','نجمة صغيرة','شمس الفجر','شمس الضحى','شمس الظهر','شمس كاملة','شمس عملاقة','نجم عظيم'];
@@ -2277,6 +2292,7 @@ async function cloudAction(a,b){
 
 /* ===== الأحداث ===== */
 document.addEventListener('input',e=>{if(e.target.classList.contains('gn'))syncGoalSelects();
+  if(e.target.classList.contains('wkname')){const c=wkW(),R=c.reasons.find(x=>x.k===e.target.dataset.k);if(R){R.n=e.target.value.trim()||'حالة';wkcLater();const o=[...document.querySelectorAll('[data-a=wkck]')].find(x=>x.dataset.v===R.k);if(o)o.textContent=R.n}}
   if(e.target.classList.contains('wkta')){wkcSave(e.target.dataset.s,e.target.dataset.k,e.target.value);const c=e.target.nextElementSibling;if(c)c.textContent=e.target.value.split('\n').filter(t=>t.trim()).length+' عنصر'}
   if(e.target.classList.contains('mpitch')){const l=e.target.parentNode.querySelector('label');if(l)l.textContent=`طبقة الصوت (${pLbl(+e.target.value)})`}
   if(['swb','swb2','sww','sww2'].includes(e.target.id))swExplain();
@@ -2293,6 +2309,8 @@ document.addEventListener('change',async e=>{
   if(t.id==='sndamb'){sndSet({amb:t.checked});if(t.checked){sndUnlock();ambPlay()}else{if(SND.ctx)ambStop(1.5);if(SND.el)SND.el.pause()}setTimeout(()=>{const l=$('#sndnow');if(l&&!t.checked)l.textContent=''},50);return}
   if(t.id==='sndpick'){sndSet({pick:t.value});if(sndCfg().amb){actx();ambPlay()}return}
   if(t.id==='sndmute'){sndSet({mute:t.checked});sndUnlock();return}
+  if(t.classList.contains('wkg')){const c=wkW(),f=t.dataset.f,v=Math.round(+t.value);if(!isNaN(v)){c[f]=Math.max(f==='start'?0:1,Math.min(f==='start'?900:60,v));t.value=c[f];save()}return}
+  if(t.classList.contains('wks')){const c=wkW(),k=t.dataset.k,x=t.dataset.s,f=t.dataset.f,v=Math.round(+t.value);if(!isNaN(v)){c.sec[k]=c.sec[k]||{};c.sec[k][x]=Object.assign({},c.sec[k][x],{[f]:f==='n'?Math.max(0,Math.min(5,v)):Math.max(5,Math.min(900,v))});t.value=c.sec[k][x][f];save()}return}
   if(t.classList.contains('mwk')){data.mwk=data.mwk||{};if(t.value)data.mwk[t.dataset.id]=t.value;else delete data.mwk[t.dataset.id];save();return}
   if(t.id==='noideal'){data.noIdeal=t.checked;save();render();return}
   if(t.id==='sndclick'){sndSet({click:t.checked});if(t.checked){sndUnlock();clickSnd()}return}
@@ -2488,12 +2506,13 @@ document.addEventListener('click',e=>{
   if(a==='reason'){flow.rec.reason=b.dataset.r;render()}
   if(a==='tact'){flow.rec.act=b.dataset.v;render()}
   if(a==='weakgo'){if(wkLeft())return;flow={stage:'weakpick',home:true,wk:{reason:null,sub:null,before:null},recQ:[],recDone:{}};render();window.scrollTo(0,0)}
-  if(a==='wkr'){flow.wk.reason=b.dataset.v;if(b.dataset.v!=='تعب')flow.wk.sub=null;render()}
-  if(a==='wks'){flow.wk.sub=b.dataset.v;render()}
+  if(a==='wkr'){flow.wk.reason=b.dataset.v;render()}
   if(a==='wkb'){flow.wk.before=+b.dataset.v;render()}
-  if(a==='wkstart'){const W=flow.wk;if(!W.reason||!W.before||(W.reason==='تعب'&&!W.sub)||wkLeft())return;data.weakLast=Date.now();flow.rec=buildWeak();flow.stage='rec';save();render();window.scrollTo(0,0)}
+  if(a==='wkstart'){const W=flow.wk;if(!W.reason||!W.before||wkLeft())return;data.weakLast=Date.now();flow.rec=buildWeak();flow.stage='rec';save();render();window.scrollTo(0,0)}
   if(a==='wkck'){edit=b.dataset.v;render();return}
-  if(a==='wkcreset'){const k=b.dataset.v;if(!data.wkPool)return;const D=wkDef();WK_SEC.forEach(([x])=>data.wkPool[x][k]=D[x][k]);save();render();return}
+  if(a==='wkcreset'){const k=b.dataset.v,c=wkW();WK_SEC.forEach(([x])=>delete data.wkPool[x][k]);delete c.sec[k];const R=c.reasons.find(x=>x.k===k),D=WK_RDEF.find(x=>x[0]===k);if(R&&D)R.n=D[1];save();render();return}
+  if(a==='wkadd'){const c=wkW(),k='r'+uid();c.reasons.push({k,n:'حالة جديدة'});edit=k;save();render();return}
+  if(a==='wkdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}const k=b.dataset.v,c=wkW();c.reasons=c.reasons.filter(x=>x.k!==k);WK_SEC.forEach(([x])=>delete data.wkPool[x][k]);delete c.sec[k];edit=null;save();render();return}
   if(a==='wtask'){flow.rec.task=b.dataset.v;save();render()}
   if(a==='wkafter'){flow.rec.after=+b.dataset.v;save();render()}
   if(a==='rec-next'||a==='rec-skip'){
