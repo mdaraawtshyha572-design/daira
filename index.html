@@ -412,6 +412,13 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .sunc{width:150px;height:150px;flex:none;margin:-14px -10px -14px -16px}
 .sunt{flex:1;min-width:0}.sunt b{display:block;font-size:18px}.sunt span{display:block;font-size:13px;opacity:.8}
 .sunt i{display:block;height:6px;border-radius:6px;margin-top:8px;background:linear-gradient(to left,#ffb14a var(--p),rgba(255,255,255,.1) var(--p))}
+.pals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}
+.palw{position:relative;text-align:center;font-size:11px;min-width:0}.palw>span{display:block;margin-top:4px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pal{display:block;width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer}
+.pal i{display:flex;flex-direction:column;gap:4px;height:100%;border:1px solid;border-radius:7px;padding:6px;box-sizing:border-box}
+.pal b{display:block;height:4px;border-radius:3px}.pal em{display:block;margin-top:auto;width:60%;height:9px;border-radius:5px}
+.palx{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:11px;padding:0;line-height:1}
+.palx.sure{background:var(--coral);color:#fff}
 </style>
 </head>
 <body>
@@ -1983,6 +1990,14 @@ const hx=c=>{c=String(c||'').replace('#','');if(c.length===3)c=c.split('').map(x
 const toHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mixC=(a,b,t)=>{const A=hx(a),B=hx(b);return toHex(A.map((v,i)=>v+(B[i]-v)*t))};
 const lum=c=>{const [r,g,b]=hx(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const PALS=[['ليل أزرق','#0f1320','#181d2e','#e8eaf2','#6ea8ff'],['غابة','#0f1a14','#16261d','#e4efe6','#4fd18b'],['غروب','#1c1220','#2a1a2e','#f5e6ee','#ff7a59'],['قهوة','#1b1510','#2a2018','#f1e6d8','#d9a066'],
+  ['بحر','#0b1a1f','#12272e','#e2f3f5','#2ec4c9'],['بنفسجي','#140f22','#1f1833','#ece6fa','#a78bfa'],['ذهبي','#121110','#1d1b18','#f3efe6','#f2c14e'],['وردي','#1a0f16','#2a1823','#fae8f1','#ff6fa8'],
+  ['أحمر داكن','#160d0d','#241414','#f4e4e4','#ef4444'],['رمادي','#121212','#1e1e1e','#ececec','#9aa4b2'],['ورق','#f6f1e7','#fffaf0','#2b2620','#c0563b'],['ثلج','#eef2f7','#ffffff','#1d2430','#3b82f6'],
+  ['نعناع','#eef7f2','#ffffff','#1b2a22','#16a36a'],['خوخ','#fbf0ea','#ffffff','#3a2620','#f0714b'],['لافندر','#f3f0fa','#ffffff','#251f35','#7c5cf0'],['رمل','#f4ecdc','#fbf6ec','#33291c','#b8862e']];
+const hsl2hex=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return toHex([f(0),f(8),f(4)].map(v=>v*255))};
+function randPal(){const h=Math.floor(Math.random()*360),dark=Math.random()<.75,a=(h+120+Math.floor(Math.random()*120))%360;
+  return dark?{bg:hsl2hex(h,25,8),card:hsl2hex(h,22,13),ink:hsl2hex(h,20,92),acc:hsl2hex(a,75,62)}:{bg:hsl2hex(h,35,95),card:'#ffffff',ink:hsl2hex(h,25,15),acc:hsl2hex(a,70,48)}}
+const palBtn=(c,a,v,n,extra)=>`<div class="palw"><button class="pal" data-a="${a}" data-v="${v}" aria-label="${esc(n)}" style="background:${c.bg}"><i style="background:${c.card};border-color:${mixC(c.card,c.ink,.15)}"><b style="background:${c.ink}"></b><b style="background:${c.ink};width:55%;opacity:.5"></b><em style="background:${c.acc}"></em></i></button><span>${esc(n)}</span>${extra||''}</div>`;
 const skinCols=id=>Object.assign({},SKIN_COL[id],((ui().colors||{})[id])||{});
 function applyColors(id,C){const H=document.documentElement,st=H.style,O=(ui().colors||{})[id]||{};
   ['--bg','--bg2','--bg3','--line','--ink','--mute','--mint','--mint2','--ideal','--ok','--okink','--h4','--h3','--soft','--on','--navbg','--tipbg','--glow'].forEach(v=>st.removeProperty(v));
@@ -2026,6 +2041,11 @@ function themeView(){const u=ui(),curL=layoutNow(),sel=edit&&LAYOUTS[edit]?edit:
   <h3 style="margin:22px 0 8px">شكل "${LAYOUTS[sel].n}"</h3>
   <div class="card"><b>ألوان شكل "${THEMES.find(t=>t.id===sk).n}"</b><p class="muted">تتغير على طول وأنت تختار. باقي الدرجات تنحسب منها لحالها.</p>
     <div class="cols">${COL_LBL.map(([k,l])=>`<label class="colp"><input type="color" class="colin" data-k="${k}" data-s="${sk}" value="${skinCols(sk)[k]}"><span>${l}</span></label>`).join('')}</div>
+    <b style="display:block;margin-top:16px">ألوان جاهزة</b><p class="muted" style="margin:2px 0 8px">اضغط وحدة وتتطبق على طول.</p>
+    <div class="pals">${PALS.map((p,i)=>palBtn({bg:p[1],card:p[2],ink:p[3],acc:p[4]},'palset',i,p[0])).join('')}${palBtn({bg:'#222',card:'#333',ink:'#eee',acc:'#888'},'palrand','r','عشوائي 🎲')}</div>
+    <b style="display:block;margin-top:16px">ألوانك المحفوظة</b>
+    ${(ui().palettes||[]).length?`<div class="pals" style="margin-top:8px">${ui().palettes.map(p=>palBtn(p,'palmy',p.id,p.n,`<button class="palx" data-a="paldel" data-v="${p.id}" aria-label="حذف">✕</button>`)).join('')}</div>`:'<p class="muted" style="margin:2px 0 0">لسا ما حفظت شي. سوّ ألوان تعجبك واحفظها هنا، وتقدر تبدّل بينها متى ما تبي.</p>'}
+    <div class="row" style="margin-top:10px"><input id="palname" placeholder="اسم الألوان (اختياري)"><button class="btn" data-a="palsave" data-s="${sk}" style="flex:0 0 auto">احفظ الحالية</button></div>
     ${(ui().colors||{})[sk]?`<button class="btn ghost full" data-a="colreset" data-s="${sk}" style="margin-top:12px">رجّع ألوان "${THEMES.find(t=>t.id===sk).n}" الأصلية</button>`:''}</div>
   <div class="thg">${THEMES.map(T=>`<button class="thc ${sk===T.id?'on':''}" data-a="theme" data-v="${T.id}" data-l="${sel}">${themePrev(T)}
     <div class="thn"><span><b>${T.n}</b><br><span class="muted">${T.d}</span></span>${sk===T.id?'<span class="pill ok">مختار</span>':''}</div></button>`).join('')}</div>`}
@@ -2472,6 +2492,12 @@ document.addEventListener('click',e=>{
     const m=$('#sndnow');if(m)m.textContent=`حالة الصوت: ${c.state==='running'?'شغّال':'موقف ('+c.state+')'}`}
   if(a==='theme'){const u=uiW();u.skins[b.dataset.l||layoutNow()]=b.dataset.v;delete u.theme;save();applyTheme();render()}
   if(a==='lysel'){edit=b.dataset.v;render()}
+  if(a==='palset'||a==='palmy'||a==='palrand'){const sk=skinOf(edit&&LAYOUTS[edit]?edit:layoutNow()),u=uiW();u.colors=u.colors||{};
+    let c=a==='palset'?(p=>({bg:p[1],card:p[2],ink:p[3],acc:p[4]}))(PALS[+b.dataset.v]):a==='palrand'?randPal():(u.palettes||[]).find(x=>x.id===b.dataset.v);if(!c)return;
+    u.colors[sk]={bg:c.bg,card:c.card,ink:c.ink,acc:c.acc};save();themeApplied=null;applyTheme();render();return}
+  if(a==='palsave'){const sk=b.dataset.s,u=uiW(),c=skinCols(sk),i=$('#palname');u.palettes=u.palettes||[];
+    u.palettes.push({id:uid(),n:(i&&i.value.trim())||('ألواني '+(u.palettes.length+1)),bg:c.bg,card:c.card,ink:c.ink,acc:c.acc});save();render();return}
+  if(a==='paldel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';b.classList.add('sure');return}const u=uiW();u.palettes=(u.palettes||[]).filter(x=>x.id!==b.dataset.v);save();render();return}
   if(a==='colreset'){const u=uiW();if(u.colors)delete u.colors[b.dataset.s];save();applyTheme();render()}
   if(a==='lyuse'){const u=uiW();u.layout=b.dataset.v;u.auto=false;delete u.theme;edit=null;save();applyTheme();render();window.scrollTo(0,0)}
   if(a==='psopen'){const bar=b.closest('.psbar');bar.innerHTML=`<input id="psc" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="psgo">تعبئة</button><span class="muted" id="psm"></span>`;setTimeout(()=>{const i=$('#psc');if(i)i.focus()},50)}
