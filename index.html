@@ -419,6 +419,18 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .pal b{display:block;height:4px;border-radius:3px}.pal em{display:block;margin-top:auto;width:60%;height:9px;border-radius:5px}
 .palx{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:11px;padding:0;line-height:1}
 .palx.sure{background:var(--coral);color:#fff}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:8px}.pname{font-size:16px}
+.lvb{flex:none;background:var(--mint);color:var(--on,#0b0d10);font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px}.lvb small{font-weight:600;opacity:.75;font-size:11px}
+.ptask{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft,rgba(255,255,255,.05));border:1px solid var(--line)}.ptask span{display:block;font-size:12px;opacity:.7}.ptask b{display:block;font-size:17px;margin-top:2px;line-height:1.5}
+.plist{display:flex;flex-direction:column;gap:12px;margin-top:10px}.pli+.pli{border-top:1px solid var(--line);padding-top:12px}
+#lvlOv{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;animation:lvf .3s ease}@keyframes lvf{from{opacity:0}}
+.lvlc{position:relative;overflow:hidden;width:100%;max-width:380px;background:var(--bg2);border:2px solid var(--mint);border-radius:24px;padding:26px 20px 20px;text-align:center;animation:lvp .5s cubic-bezier(.2,1.6,.4,1)}@keyframes lvp{from{transform:scale(.6);opacity:0}}
+.lvlc.down{border-color:var(--line)}
+.lvlt{font-size:28px;font-weight:900;color:var(--mint)}.lvlc.down .lvlt{color:var(--ink)}.lvln{font-size:18px;font-weight:700;margin-top:6px}
+.lvls{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 2px;font-size:40px;font-weight:900}.lvls span{opacity:.4}.lvls em{font-style:normal;font-size:24px;opacity:.6}.lvls b{color:var(--mint)}
+.lvlk{margin:16px 0 6px;padding:12px;border-radius:14px;background:var(--soft,rgba(255,255,255,.06));border:1px solid var(--line)}.lvlk span{display:block;font-size:12px;opacity:.7}.lvlk b{display:block;font-size:19px;margin-top:4px}
+.lvlc .btn{margin-top:16px}
+.conf{position:absolute;inset:0;pointer-events:none}.conf i{position:absolute;top:-12px;left:var(--x);width:8px;height:14px;background:var(--c);border-radius:2px;animation:cf 2.4s var(--d) ease-in forwards}@keyframes cf{to{transform:translateY(520px) rotate(540deg);opacity:0}}
 </style>
 </head>
 <body>
@@ -835,7 +847,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:sunCard()+recCard()+wakeCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})()+wkBtn(),
+    start:sunCard()+prioCard()+recCard()+wakeCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})()+wkBtn(),
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
     <button data-a="go" data-v="progress"><b>${a7==null?'—':Math.round(a7)}</b><span>معدل آخر 7 أيام</span></button>
@@ -977,7 +989,7 @@ function systemView(){
     <div class="row"><input id="gcode" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="gcode" style="flex:0 0 auto">استخدم</button></div>
     <p class="muted" id="gmsg" style="margin-bottom:0"></p></div>
   <div class="card"><div class="row" style="align-items:center"><b>الأهداف والأولويات</b><span class="lock" style="text-align:left">${pl?`🔒 يفتح بعد ${pl} يوم`:'متاح للتعديل'}</span></div>
-    ${goalsList(b)}
+    ${goalsList(b)}${prioList(b)}
     ${pl?'':`<button class="btn ghost" data-a="editprios" style="margin-top:10px">عدّل الأهداف والأولويات</button>`}</div>
   <div class="card"><div class="row" style="align-items:center"><b>الصيانة</b><span class="lock" style="text-align:left">${b.maint?(pl?`🔒 تتعدّل مع الأولويات بعد ${pl} يوم`:'متاح للتعديل مع الأولويات'):''}</span></div>
     ${b.maint?(b.maint.length?`<ul class="list">${b.maint.map(x=>{const st=mStatus(x);return `<li><span><b>${esc(x.n)}</b> <span class="muted">· كل ${x.every} ${x.every===1?'يوم':'أيام'}${x.imp?' · مهم':''}</span></span><span class="fb ${st.cls==='bad'?'bad':''}">${st.t}</span></li>`}).join('')}</ul>`:'<p class="muted">ما فيه شي.</p>')
@@ -1374,7 +1386,9 @@ function flowView(){
     return `${stepsBar('prios')}<h2>الأولويات</h2>
     ${flow.neutral?`<p class="muted">يوم محايد: الأولويات اختيارية اليوم. سجّل اللي سويته، واللي ما تحدده ينحسب "ما سويت" بدون ما يأثر.</p>`:''}
     ${sd&&sys.prios.some(isLv)?`<p class="muted">يوم دراسة: الحد الأدنى للمستويات ${data.base.school.pct}% من العادي.</p>`:''}
-    ${sys.prios.map((p,i)=>`<div class="card"><b>${esc(p.n)}</b>${isLv(p)?` <span class="muted">· مستوى ${p.lv.cur+1}</span>`:''}<div class="muted">${data.noIdeal?'المطلوب':'أدنى'}${off&&p.off?' (إجازة)':''}: ${esc(off&&p.off?p.off:lvMin(p,sd))} ${data.noIdeal?'':` · مثالي: ${esc(lvIdeal(p,sd))}`}</div>
+    ${sys.prios.map((p,i)=>`<div class="card"><div class="ptop"><b class="pname">${esc(p.n)}</b>${lvBadge(p)}</div>
+      <div class="ptask"><span>${off&&p.off?'المطلوب (إجازة)':'المطلوب اليوم'}</span><b>${esc(off&&p.off?p.off:lvMin(p,sd))}</b></div>
+      ${data.noIdeal?'':`<div class="muted" style="margin-top:4px">المثالي: ${esc(lvIdeal(p,sd))}</div>`}
       <div class="opts">${(data.noIdeal?['ما سويت','سويت']:['ما سويت','الحد الأدنى','مثالي']).map((t,v)=>`<button class="opt ${flow.p[i]===v?'on'+(v?'':' c'):''}" data-a="pv" data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
     ${tempFlowHTML()}
     ${maintFlowHTML()}
@@ -1701,6 +1715,17 @@ function genLadder(start,pct,n){
 }
 const schoolPct=sd=>sd&&data.base.school&&data.base.school.on?data.base.school.pct:100;
 const lvVal=(p,i,sd)=>p.lv.txt?p.lv.vals[i]:Math.max(1,Math.round(p.lv.vals[i]*schoolPct(sd)/100));
+const lvBadge=p=>isLv(p)?`<span class="lvb">مستوى ${p.lv.cur+1}<small> من ${p.lv.vals.length}</small></span>`:'';
+function prioList(sys){return `<div class="plist">${sys.prios.map(p=>`<div class="pli"><div class="ptop"><b class="pname">${esc(p.n)}</b>${lvBadge(p)}</div>
+  <div class="ptask"><span>المطلوب</span><b>${esc(lvMin(p))}</b></div>${data.noIdeal?'':`<div class="muted" style="font-size:12px">المثالي: ${esc(lvIdeal(p))}</div>`}</div>`).join('')}</div>`}
+function prioCard(){const s=cur();if(!s||!s.prios||!s.prios.length)return '';return `<div class="card"><b>أولوياتك</b>${prioList(s)}</div>`}
+function lvlPop(){const U=data.lvlUp;if(!U||document.getElementById('lvlOv'))return;const o=document.createElement('div');o.id='lvlOv';
+  o.innerHTML=`<div class="lvlc ${U.down?'down':''}">${U.down?'':'<div class="conf">'+Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.12}s;--c:${['#ffd166','#06d6a0','#ef476f','#118ab2','#f78c6b'][i%5]}"></i>`).join('')+'</div>'}
+    <div class="lvlt">${U.down?'نزلت مستوى':'ترقية! 🎉'}</div><div class="lvln">${esc(U.n)}</div>
+    <div class="lvls"><span>${U.from}</span><em>←</em><b>${U.to}</b></div><div class="muted">من ${U.max} مستويات</div>
+    <div class="lvlk"><span>مهمتك ${U.down?'الحين':'الجديدة'}</span><b>${esc(U.task)}</b></div>${U.prev?`<div class="muted">كانت: ${esc(U.prev)}</div>`:''}
+    <button class="btn full big" id="lvlOk">${U.down?'تمام، بثبّت هنا':'يلا'}</button></div>`;
+  document.body.appendChild(o);o.querySelector('#lvlOk').onclick=()=>{data.lvlUp=null;save();o.remove()}}
 const lvMin=(p,sd)=>isLv(p)?(p.lv.txt?p.lv.vals[p.lv.cur]:`${fmtV(lvVal(p,p.lv.cur,sd))} ${p.lv.unit}`):p.min;
 const lvIdeal=(p,sd)=>isLv(p)?(p.lv.txt?p.lv.vals[Math.min(p.lv.cur+1,p.lv.vals.length-1)]:`${fmtV(lvVal(p,Math.min(p.lv.cur+1,p.lv.vals.length-1),sd))} ${p.lv.unit}`):p.ideal;
 const shaken=r=>!r.sleep||!r.teeth||(r.schoolDay&&r.school===false);
@@ -1726,7 +1751,7 @@ function evalLevels(){
     const cons=R.cons>0&&!inFast&&lv.weeks%R.cons===0;
     if(hits<=DEM){
       lv.ok=0;if(inFast)lv.fsDone=true;
-      if(lv.cur>0){const from=lv.cur;lv.cur--;lv.hist.push({day:data.day,from,to:lv.cur});news.push(`${p.n} نزلت لمستوى ${lv.cur+1}: ${lvMin(p)}. ثبّت هنا وبعدها ترجع تطلع.`)}
+      if(lv.cur>0){const from=lv.cur,prevT=lvMin(p);lv.cur--;data.lvlUp={down:true,n:p.n,from:from+1,to:lv.cur+1,max:lv.vals.length,task:lvMin(p),prev:prevT};lv.hist.push({day:data.day,from,to:lv.cur});news.push(`${p.n} نزلت لمستوى ${lv.cur+1}: ${lvMin(p)}. ثبّت هنا وبعدها ترجع تطلع.`)}
       else news.push(`${p.n}: الأسبوع كان صعب. المستوى الأول يبقى زي ما هو.`);
       return;
     }
@@ -1744,7 +1769,7 @@ function evalLevels(){
   if(elig.length){
     elig.sort((a,b)=>(a.p.lv.lastPromo||0)-(b.p.lv.lastPromo||0));
     const e=elig[0],lv=e.p.lv,from=lv.cur;
-    lv.cur=Math.min(lv.vals.length-1,lv.cur+e.jump);lv.ok=0;lv.lastPromo=data.day;lv.hist.push({day:data.day,from,to:lv.cur});
+    const prevT=lvMin(e.p);lv.cur=Math.min(lv.vals.length-1,lv.cur+e.jump);lv.ok=0;data.lvlUp={n:e.p.n,from:from+1,to:lv.cur+1,max:lv.vals.length,task:lvMin(e.p),prev:prevT};lv.lastPromo=data.day;lv.hist.push({day:data.day,from,to:lv.cur});
     news.unshift(`ترقية! ${e.p.n} صارت مستوى ${lv.cur+1}: ${lvMin(e.p)}${e.jump>1?'. قفزت مستويين':''}`);
     elig.slice(1).forEach(x=>news.push(`${x.p.n} تستاهل ترقية، بس تنتظر الأسبوع الجاي (ترقية وحدة في الأسبوع).`));
   }
@@ -2717,7 +2742,7 @@ window.addEventListener('blur',draftSave);
 const _render=render;
 render=function(){
   draftDirty=false;clearTimeout(draftT);
-  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx();duckUpd()}catch(e){}try{SUN.mount()}catch(e){}
+  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx();duckUpd()}catch(e){}try{SUN.mount()}catch(e){}try{lvlPop()}catch(e){}
   if(flow)lsSet(FLOW_KEY,{t:Date.now(),f:flow,day:data.day});else lsSet(FLOW_KEY,null);
   if(clickPending)return;
   const o=drafts(),d=o[shown.k];if(!d)return;
