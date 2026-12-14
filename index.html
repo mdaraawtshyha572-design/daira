@@ -1945,7 +1945,7 @@ function readSleepWin(){const b=$('#swb').value,b2=$('#swb2').value,w=$('#sww').
   if(winLen(w,w2)<1||winLen(w,w2)>240)return 'نافذة الاستيقاظ لازم تكون بين دقيقة و4 ساعات.';
   return {sleepAt:b,bedTo:b2,wake:w,wakeTo:w2,grace:0,logWin:{from:f,to:t}}}
 /* رموز تعديل لمرة وحدة. الرموز نفسها مو مكتوبة هنا، بس بصمتها */
-const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip'};
+const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip'};
 const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق'};
 async function useCode(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daira:'+code.trim()));
   const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''),type=CODES[h];
