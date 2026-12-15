@@ -1716,9 +1716,10 @@ function genLadder(start,pct,n){
 const schoolPct=sd=>sd&&data.base.school&&data.base.school.on?data.base.school.pct:100;
 const lvVal=(p,i,sd)=>p.lv.txt?p.lv.vals[i]:Math.max(1,Math.round(p.lv.vals[i]*schoolPct(sd)/100));
 const lvBadge=p=>isLv(p)?`<span class="lvb">مستوى ${p.lv.cur+1}<small> من ${p.lv.vals.length}</small></span>`:'';
-function prioList(sys){return `<div class="plist">${sys.prios.map(p=>`<div class="pli"><div class="ptop"><b class="pname">${esc(p.n)}</b>${lvBadge(p)}</div>
-  <div class="ptask"><span>المطلوب</span><b>${esc(lvMin(p))}</b></div>${data.noIdeal?'':`<div class="muted" style="font-size:12px">المثالي: ${esc(lvIdeal(p))}</div>`}</div>`).join('')}</div>`}
-function prioCard(){const s=cur();if(!s||!s.prios||!s.prios.length)return '';return `<div class="card"><b>أولوياتك</b>${prioList(s)}</div>`}
+function prioList(sys,today){const sd=today?schoolDayToday():false,off=today&&!sd;
+  return `<div class="plist">${sys.prios.map(p=>{const o=off&&p.off;return `<div class="pli"><div class="ptop"><b class="pname">${esc(p.n)}</b>${lvBadge(p)}</div>
+  <div class="ptask"><span>${today?(o?'المطلوب اليوم (إجازة)':sd&&isLv(p)&&schoolPct(true)<100?'المطلوب اليوم (يوم دراسة)':'المطلوب اليوم'):'المطلوب'}</span><b>${esc(o?p.off:lvMin(p,sd))}</b></div>${data.noIdeal?'':`<div class="muted" style="font-size:12px">المثالي: ${esc(lvIdeal(p,sd))}</div>`}</div>`}).join('')}</div>`}
+function prioCard(){const s=cur();if(!s||!s.prios||!s.prios.length)return '';return `<div class="card"><b>أولوياتك اليوم</b>${schoolDayToday()?`<div class="muted" style="font-size:12px">يوم دراسة${s.prios.some(isLv)&&schoolPct(true)<100?`: المستويات ${schoolPct(true)}% من العادي`:''}</div>`:''}${prioList(s,true)}</div>`}
 function lvlPop(){const U=data.lvlUp;if(!U||document.getElementById('lvlOv'))return;const o=document.createElement('div');o.id='lvlOv';
   o.innerHTML=`<div class="lvlc ${U.down?'down':''}">${U.down?'':'<div class="conf">'+Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.12}s;--c:${['#ffd166','#06d6a0','#ef476f','#118ab2','#f78c6b'][i%5]}"></i>`).join('')+'</div>'}
     <div class="lvlt">${U.down?'نزلت مستوى':'ترقية! 🎉'}</div><div class="lvln">${esc(U.n)}</div>
