@@ -431,6 +431,13 @@ html[data-layout=timeline] .golist{border-inline-start:2px solid var(--line);pad
 .lvlk{margin:16px 0 6px;padding:12px;border-radius:14px;background:var(--soft,rgba(255,255,255,.06));border:1px solid var(--line)}.lvlk span{display:block;font-size:12px;opacity:.7}.lvlk b{display:block;font-size:19px;margin-top:4px}
 .lvlc .btn{margin-top:16px}
 .conf{position:absolute;inset:0;pointer-events:none}.conf i{position:absolute;top:-12px;left:var(--x);width:8px;height:14px;background:var(--c);border-radius:2px;animation:cf 2.4s var(--d) ease-in forwards}@keyframes cf{to{transform:translateY(520px) rotate(540deg);opacity:0}}
+#btBar{position:fixed;top:0;left:0;right:0;z-index:900;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#1b1530;color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#btBar .btt{flex:1}#btBar button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px}
+body.hasbt .wrap{padding-top:52px}
+#btOv{position:fixed;inset:0;z-index:1001;background:#0b0a16;display:flex;align-items:center;justify-content:center;padding:24px;color:#eee;text-align:center}
+#btOv .btc{max-width:360px;width:100%}#btOv h2{margin:10px 0 6px}#btOv p{opacity:.8}
+.sadjl li.on{background:var(--soft,rgba(255,255,255,.06));border-radius:10px;padding:8px;outline:1px solid var(--mint)}
+.hbtn .btn{font-size:14px}
 </style>
 </head>
 <body>
@@ -780,6 +787,8 @@ function render(){
   if(view==='theme')return app.innerHTML=back+themeView();
   if(view==='sound')return app.innerHTML=back+soundView();
   if(view==='weakc')return app.innerHTML=back+weakcView();
+  if(view==='dreams')return app.innerHTML=dreamsView();
+  if(view==='sadj')return app.innerHTML=sadjView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
   if(view==='season')return app.innerHTML=seasonSetupView();
@@ -847,7 +856,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:sunCard()+prioCard()+recCard()+wakeCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})()+wkBtn(),
+    start:sunCard()+sadjCard()+prioCard()+ldCard()+recCard()+wakeCard()+homeBtns()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})()+wkBtn()+`<button class="btn ghost full" data-a="go" data-v="sadj" style="margin-top:10px">ما أقدر أنام بوقتي (تعديل النوم)</button>`,
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
     <button data-a="go" data-v="progress"><b>${a7==null?'—':Math.round(a7)}</b><span>معدل آخر 7 أيام</span></button>
@@ -931,6 +940,7 @@ function moreView(){
   ${it('profile','البروفايل','تعريفك، وأرقام حسابك، ومواسمك، ومحطاتك')}
   ${it('vent','فضفضة',(data.vents||[]).length?`${data.vents.length} كتابة`:'اكتب أي شي في بالك')}
   ${it('system','النظام','الأساس، الأهداف والأولويات، التضحيات، سجل التعديلات')}
+  ${it('dreams','قائمة الأحلام','اكتب أحلامك أول ما تقوم')}
   ${it('weakc','محتوى لحظة الضعف','المهام والأسئلة والكلام لكل حالة')}
   ${it('rec','محتوى الريكفري','المهام والكلام والأسئلة ورسائلك، ووقت كل خطوة')}
   ${it('ideas','صندوق الأفكار',data.ideas.length?`${data.ideas.length} فكرة تنتظر المراجعة`:'أفكار التعديل تنحفظ هنا لين يفتح التعديل')}
@@ -1114,7 +1124,7 @@ function dataView(){
 }
 
 /* ===== التسجيل اليومي ===== */
-function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;const P0=recPend()[0];if(P0){flow.rec=recLoad(P0);flow.stage='rec'}render()}
+function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;{const S=sadjNow();if(S&&S.rec==null){flow.sadj={free:S.free,reason:S.reason};calcSleep()}}const P0=recPend()[0];if(P0){flow.rec=recLoad(P0);flow.stage='rec'}render()}
 
 const activeSacs=()=>[...(data.base.sacs||[]),...((data.season&&data.season.sacs)||[])];
 function sacStreak(x){let n=0;for(let d=data.day-1;d>=x.start;d--){const r=data.log[d];if(r&&r.sac&&r.sac[x.id]===false)break;n++}return n}
@@ -1287,7 +1297,7 @@ function recCard(){const P=recPend();if(!P.length)return '';
     <button class="btn full" data-a="recgo">ابدأ الريكفري</button>${rskBox(P[0].id)}</div>`}
 /* المحتوى المربوط بالنوم أو الأسنان أو المدرسة يطلع بس لو هذا اللي خربته */
 const fOK=(x,M)=>!x.f||String(x.f).split(',').some(t=>M.includes(t));
-const brokeNow=()=>!flow?[]:[(flow.sleep===false||Object.values(flow.wc||{}).includes(false))&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
+const brokeNow=()=>!flow?[]:[(flow.sleep===false||Object.values(flow.wc||{}).includes(false)||Object.values(flow.wc3||{}).includes(false))&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
 function buildRecovery(Mo,lv){
   const level=lv||Math.min(3,missStreak()+1);
   const steps=[],M=Mo||brokeNow();
@@ -1310,7 +1320,7 @@ function buildRecovery(Mo,lv){
   return {type:'found',level,steps,i:0,t0:Date.now(),reason:'',answers:[],commit:'',f:M};
 }
 
-const foundReady=()=>flow.sleep!==null&&(flow.wpend||[]).every(d=>flow.wc[d]!=null)&&flow.teeth!==null&&(!schoolOn()||!flow.schoolDay||flow.school!==null);
+const foundReady=()=>flow.sleep!==null&&(flow.wpend||[]).every(d=>flow.wc[d]!=null&&(!(data.log[d]||{}).rules||(flow.wc3||{})[d]!=null))&&flow.teeth!==null&&(!schoolOn()||!flow.schoolDay||flow.school!==null);
 function stepsBar(cur){
   const S=['found',...(activeSacs().length?['sac']:[]),'prios'],T={found:'الأساس',sac:'التضحيات',prios:'الأولويات'};
   const ci=S.indexOf(cur);
@@ -1322,9 +1332,11 @@ function flowView(){
     const yn=(f,v,c)=>`<button class="opt ${flow[f]===v?'on'+(v?'':' c'):''}" data-a="yn" data-f="${f}" data-v="${v?1:0}">${c}</button>`;
     return `${stepsBar('found')}<h2>الأساس</h2><p class="muted">جاوب بصدق. الصدق هنا أهم من النتيجة.</p>
     ${flow.neutral?`<div class="card" style="border-color:var(--sand)"><b>يوم محايد: ${NEUTRAL_TXT[flow.neutral.kind]}</b><div class="muted">${esc(flow.neutral.txt)}</div><button class="btn ghost" data-a="ncancel" style="margin-top:10px">ألغِ اليوم المحايد</button></div>`:''}
-    ${(flow.wpend||[]).length?`<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${flow.wpend.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt ${flow.wc[d]===true?'on':''}" data-a="wcf" data-d="${d}" data-v="1">إيه</button><button class="opt ${flow.wc[d]===false?'on c':''}" data-a="wcf" data-d="${d}" data-v="0">لا</button></div>`).join('')}</div>`:''}
-    ${winV2()&&!flow.wakeNow?`<div class="card"><b>النوم</b>
+    ${(flow.wpend||[]).length?`<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${flow.wpend.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt ${flow.wc[d]===true?'on':''}" data-a="wcf" data-d="${d}" data-v="1">إيه</button><button class="opt ${flow.wc[d]===false?'on c':''}" data-a="wcf" data-d="${d}" data-v="0">لا</button></div>${(data.log[d]||{}).rules?`<div style="margin-top:8px">${R3T}؟</div><div class="opts"><button class="opt ${(flow.wc3||{})[d]===true?'on':''}" data-a="wcf3" data-d="${d}" data-v="1">إيه</button><button class="opt ${(flow.wc3||{})[d]===false?'on c':''}" data-a="wcf3" data-d="${d}" data-v="0">لا</button></div>`:''}`).join('')}</div>`:''}
+    ${flow.sadj?`<div class="card" style="border-color:var(--sand)"><b>النوم: الليلة معدّلة</b><div class="muted">${flow.sadj.free?'استخدمت تعديل النوم، فالنوم الليلة ما يأثر على يومك ولا يهز الأساس.':'استخدمت تعديل النوم بعد ما خلصت مرات الشهر، فالنوم الليلة ينحسب مكسور.'}</div></div>`
+    :winV2()&&!flow.wakeNow?`<div class="card"><b>النوم</b>
       <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
+      ${srOn()?`<b style="display:block;margin-top:16px">قوانين النوم <span class="muted" style="font-weight:400">· لازم كلها، وأي واحد ينكسر يكسر النوم</span></b>${SR.map(([k,t,x])=>`<div style="margin-top:10px"><b>${t}:</b> ${x}؟</div><div class="opts">${yn(k,true,'إيه')}${yn(k,false,'لا')}</div>`).join('')}<div class="muted" style="margin-top:10px;font-size:12px">والقانون الثالث (${R3T}) يتأكد مع الاستيقاظ.</div>`:''}
       <p class="muted" style="margin:10px 0 0">الاستيقاظ ما ينسأل هنا. يطلع لك "تأكيد الاستيقاظ" في الصفحة الرئيسية، وتأكده متى ما تبي بعد ما تقوم. ولازم تأكده قبل تسجيل اليوم الجاي.</p></div>`
     :hasWin()?`<div class="card"><b>النوم</b>
       <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} ${winV2()?`بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}`:`قبل ${t12(bedLim())}`}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
@@ -1392,6 +1404,7 @@ function flowView(){
       <div class="opts">${(data.noIdeal?['ما سويت','سويت']:['ما سويت','الحد الأدنى','مثالي']).map((t,v)=>`<button class="opt ${flow.p[i]===v?'on'+(v?'':' c'):''}" data-a="pv" data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
     ${tempFlowHTML()}
     ${maintFlowHTML()}
+    ${ldFlowHTML()}
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt">${esc(flow.note)}</textarea>
     ${good?`<label for="lt">رسالة لنفسك يوم تزل (اختياري)</label><textarea id="lt" placeholder="لو اهتز أساسك يوم، وش تبي تقول لنفسك؟">${esc(flow.letter)}</textarea>`:''}
     <button class="btn full" data-a="savex" style="margin-top:14px">احفظ وانتقل لليوم الجاي</button><p class="muted" id="err"></p>`;
@@ -1438,6 +1451,7 @@ function saveDay(){
   const TD=temps().filter(t=>t.type==='daily');flow.t=flow.t||{};
   if(flow.neutral)TD.forEach(t=>{if(flow.t[t.id]===undefined)flow.t[t.id]=false});
   if(TD.some(t=>flow.t[t.id]===undefined)){$('#err').textContent='جاوب على المؤقتة.';return}
+  if(ldFlowHTML()&&(flow.ldw==null||flow.ldd==null)){$('#err').textContent='جاوب على الحلم الواعي.';return}
   const MD=maintList().filter(mDue);
   if(MD.some(x=>!flow.m[x.id])){$('#err').textContent='جاوب على الصيانة المستحقة.';return}
   const nos=MD.find(x=>flow.m[x.id]==='snooze'&&(flow.msr[x.id]||'').length<3);if(nos){$('#err').textContent=`اكتب ليش أجّلت "${nos.n}".`;return}
@@ -1445,10 +1459,13 @@ function saveDay(){
   const pend=[];if(!flow.neutral){if(brokeNow().length)pend.push(buildRecovery());
     if(Object.values(flow.sac||{}).includes(false))pend.push(buildSacRecovery());
     if(flow.trend){const T=buildTrendRecovery();T.kind=flow.trend.kind;pend.push(T)}}
-  Object.entries(flow.wc||{}).forEach(([d,v])=>wakeSet(+d,v));data.wakeMiss=false;
-  const wP=winV2()&&!flow.wakeNow;
+  Object.entries(flow.wc||{}).forEach(([d,v])=>wakeSet(+d,v,(data.log[d]||{}).rules?(flow.wc3||{})[d]:null));data.wakeMiss=false;
+  const wP=winV2()&&!flow.wakeNow&&!flow.sadj;
   const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
+  if(flow.sadj){rec.sadj={free:!!flow.sadj.free,reason:flow.sadj.reason};if(data.sadj)data.sadj.rec=data.day}
+  else if(srOn()&&wP){rec.rules={};SR.forEach(x=>rec.rules[x[0]]=!!flow[x[0]])}
+  if(ldOn()&&flow.ldw!=null)rec.ld={tech:techOf(prevKey(flow.date||dkey(new Date()))),wrote:flow.ldw,did:flow.ldd};
   if(flow.neutral)rec.neutral=flow.neutral;
   if(maintList().length){const mr={done:[],over:[],snz:[]};
     maintList().forEach(x=>{const v=mDue(x)?flow.m[x.id]:null;
@@ -1719,6 +1736,7 @@ const lvBadge=p=>isLv(p)?`<span class="lvb">مستوى ${p.lv.cur+1}<small> من
 function prioList(sys,today){const sd=today?schoolDayToday():false,off=today&&!sd;
   return `<div class="plist">${sys.prios.map(p=>{const o=off&&p.off;return `<div class="pli"><div class="ptop"><b class="pname">${esc(p.n)}</b>${lvBadge(p)}</div>
   <div class="ptask"><span>${today?(o?'المطلوب اليوم (إجازة)':sd&&isLv(p)&&schoolPct(true)<100?'المطلوب اليوم (يوم دراسة)':'المطلوب اليوم'):'المطلوب'}</span><b>${esc(o?p.off:lvMin(p,sd))}</b></div>${data.noIdeal?'':`<div class="muted" style="font-size:12px">المثالي: ${esc(lvIdeal(p,sd))}</div>`}</div>`}).join('')}</div>`}
+function homeBtns(){return `<div class="row hbtn" style="margin-bottom:12px"><button class="btn ghost" data-a="go" data-v="dreams">🌙 اكتب حلمك</button>${srOn()&&!(data.bt&&!data.bt.done&&data.bt.end>Date.now())?'<button class="btn ghost" data-a="btgo">📵 جوال الفراش (15د)</button>':''}</div>`}
 function prioCard(){const s=cur();if(!s||!s.prios||!s.prios.length)return '';return `<div class="card"><b>أولوياتك اليوم</b>${schoolDayToday()?`<div class="muted" style="font-size:12px">يوم دراسة${s.prios.some(isLv)&&schoolPct(true)<100?`: المستويات ${schoolPct(true)}% من العادي`:''}</div>`:''}${prioList(s,true)}</div>`}
 function lvlPop(){const U=data.lvlUp;if(!U||document.getElementById('lvlOv'))return;const o=document.createElement('div');o.id='lvlOv';
   o.innerHTML=`<div class="lvlc ${U.down?'down':''}">${U.down?'':'<div class="conf">'+Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.12}s;--c:${['#ffd166','#06d6a0','#ef476f','#118ab2','#f78c6b'][i%5]}"></i>`).join('')+'</div>'}
@@ -1950,12 +1968,97 @@ function logState(){const n=new Date();return {open:true,date:dkey(n),wd:n.getDa
   return {open:true,date:k,wd:d.getDay(),late:F>T&&t<T}}
 /* الاستيقاظ يتأكد بعدين: تسجيل اليوم فيه دخول الفراش، والقيام تأكده بعد ما تصحى */
 const wakeAt=r=>{if(!r||!r.date)return 0;const [y,m,d]=r.date.split('-').map(Number),w=tmin(data.base.wake);return new Date(y,m-1,d+1,Math.floor(w/60),w%60).getTime()};
+/* ===== قوانين النوم الصارمة ===== */
+const SR=[['r1','9:00 م','حطيت الجوال على الشاحن على طول، وتأكدت إنه يشحن'],['r2','10:00 م','قمت، سويت المهم بس (بدون أولويات)، وجهزت الفراش وحطيت راسي'],['r4','بعد 4 العصر','ما شربت أي كافيين (قهوة، شاي، مشروب طاقة، كولا)']];
+const R3T='تركت الجوال لما رن مؤقت الـ15 دقيقة، ونمت';
+const srOn=()=>!!(data.base&&data.base.sleepRules!==false&&winV2());
+const rulesOk=r=>!r.rules||Object.values(r.rules).every(Boolean);
+function calcSleep(){if(flow.sadj){flow.sleep=!!flow.sadj.free;return}
+  if(winV2()&&!flow.wakeNow){const P=[flow.bed,...(srOn()?SR.map(x=>flow[x[0]]):[])];flow.sleep=P.some(v=>v==null)?null:P.every(Boolean);return}
+  flow.sleep=flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake)}
+/* مؤقت جوال الفراش: 15 دقيقة تسجّل فيها وتشوف مقاطعك، وبعدها تتركه */
+function btStart(){data.bt={end:Date.now()+15*60000,at:Date.now()};save();render()}
+function btTick(){const B=data.bt,bar=document.getElementById('btBar'),ov=document.getElementById('btOv');
+  if(!B||B.done){if(bar)bar.remove();if(ov)ov.remove();document.body.classList.remove('hasbt');return}
+  const left=B.end-Date.now();
+  if(left>0){if(ov)ov.remove();let el=bar;if(!el){el=document.createElement('div');el.id='btBar';el.innerHTML=`<span class="btt"></span><button data-a="btlog">سجّل</button><button data-a="go" data-v="board">مقاطعي</button>`;document.body.appendChild(el);document.body.classList.add('hasbt')}
+    const m=Math.floor(left/60000),sec=Math.floor(left/1000)%60;el.querySelector('.btt').textContent=`📵 باقي ${m}:${String(sec).padStart(2,'0')}`;return}
+  if(bar)bar.remove();document.body.classList.remove('hasbt');
+  if(!ov){const o=document.createElement('div');o.id='btOv';o.innerHTML=`<div class="btc"><div style="font-size:54px">🌙</div><h2>خلص وقت الجوال</h2><p>اترك الجوال على جنب الحين ونم.</p><button class="btn full big" id="btOk">تمام، بنام</button></div>`;
+    document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}o.querySelector('#btOk').onclick=()=>{data.bt.done=true;data.bt.ok=Date.now();save();o.remove()}}}
+setInterval(btTick,1000);
+
+/* ===== قائمة الأحلام ===== */
+let dreamEdit=null;
+const dreams=()=>data.dreams||[];
+const dDate=k=>{const [y,m,d]=k.split('-').map(Number),x=new Date(y,m-1,d);return `${DAYN[x.getDay()]} ${d}/${m}`};
+function dreamsView(){const L=dreams().slice().sort((a,b)=>b.at-a.at),E=dreamEdit?dreams().find(x=>x.id===dreamEdit):null,lc=dreams().filter(x=>x.lucid).length;
+  return `<h2>قائمة الأحلام</h2><p class="muted">اكتب حلمك أول ما تقوم، قبل ما يطير. حتى لو تذكرت جزء صغير بس.</p>
+  <div class="card"><b>${E?'تعديل الحلم':'حلم جديد'}</b><textarea id="dtx" rows="5" placeholder="وش حلمت؟ المكان، الناس، وش صار، وش حسيت..." style="margin-top:8px">${esc(E?E.t:'')}</textarea>
+    <label class="chk"><input type="checkbox" id="dlc" ${E&&E.lucid?'checked':''}> كان حلم واعي (عرفت إني أحلم)</label>
+    <div class="row" style="margin-top:8px">${E?'<button class="btn ghost" data-a="dcancel">إلغاء</button>':''}<button class="btn" data-a="dsave">احفظ</button></div>
+    ${E?'':'<button class="lkforgot" data-a="dnone" style="display:block;margin:12px auto 0">قمت وما تذكرت شي</button>'}<p class="muted" id="err"></p></div>
+  ${L.length?`<p class="muted" style="margin:14px 0 6px">${L.filter(x=>!x.none).length} حلم${lc?` · ${lc} واعي`:''}</p>`:''}
+  ${L.map(x=>`<div class="card"><div class="row" style="align-items:center"><b>${dDate(x.date)}</b>${x.lucid?'<span class="lvb">واعي ✨</span>':''}</div>
+    <div style="margin-top:6px;white-space:pre-wrap;line-height:1.7${x.none?';opacity:.6':''}">${esc(x.none?'ما تذكرت شي':x.t)}</div>
+    <div class="row" style="margin-top:8px">${x.none?'':`<button class="btn ghost" data-a="dedit" data-v="${x.id}">عدّل</button>`}<button class="btn ghost" data-a="ddel" data-v="${x.id}" style="color:var(--coral)">حذف</button></div></div>`).join('')}`}
+const nightKey=()=>{const n=new Date();if(n.getHours()<5)n.setDate(n.getDate()-1);return dkey(n)};
+
+/* ===== الحلم الواعي: أولوية فرعية تنفتح برمز ===== */
+const ldOn=()=>!!(data.base&&data.base.lucid&&data.base.lucid.on);
+const techOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()===5?'WBTB':'MILD'};
+const prevKey=k=>{const [y,m,d]=k.split('-').map(Number);return dkey(new Date(y,m-1,d-1))};
+const TECH={MILD:{n:'MILD',d:'كل الليالي ما عدا الجمعة',s:['قبل لا تنام، تذكّر حلم من أحلامك الأخيرة (افتح قائمة الأحلام لو تبي).','كرر في بالك على مهلك: «المرة الجاية لما أحلم، بنتبه إني أحلم».','تخيّل نفسك داخل الحلم ذاك، وتنتبه إنه حلم وتصير واعي فيه.','كرر الجملة والتخيل لين تنام. لو سرحت، ارجع لها بهدوء.']},
+  WBTB:{n:'WBTB + WILD',d:'ليلة الجمعة',s:['نام عادي، واضبط منبه بعد 5 ساعات ونص من نومك.','لما يرن: قوم 15 دقيقة بإضاءة خافتة. اقرأ أحلامك أو فكّر في الحلم الواعي، وابعد عن الجوال قد ما تقدر.','ارجع للفراش وجرب WILD: استرخِ تماماً بدون حركة، وخل عقلك صاحي بهدوء.','راقب الصور والأصوات اللي تبدأ تطلع بدون ما تتفاعل معها، لين تلقى نفسك داخل الحلم.']}};
+function ldStreak(){let n=0;const K=Object.keys(data.log).map(Number).sort((a,b)=>b-a);for(const d of K){const r=data.log[d];if(!r||!r.ld)break;if(r.ld.wrote&&r.ld.did)n++;else break}return n}
+function ldCard(){if(!ldOn())return '';const k=nightKey(),T=TECH[techOf(k)],bt=data.base.bedTo?tstr(tmin(data.base.bedTo)+330):'';
+  return `<div class="card" style="border-color:#8b7cf6"><div class="ptop"><b class="pname">الحلم الواعي</b><span class="lvb" style="background:#8b7cf6;color:#fff">فرعية</span></div>
+  <div class="ptask"><span>تقنية الليلة</span><b>${T.n}</b></div>
+  ${techOf(k)==='WBTB'&&bt?`<div class="muted" style="margin-top:6px">المنبه: بعد 5 ساعات ونص من نومك. لو نمت ${t12(data.base.bedTo)} يكون ${t12(bt)}.</div>`:''}
+  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">الخطوات</summary><ol style="margin:8px 0 0;padding-inline-start:20px;line-height:1.8">${T.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
+  <div class="muted" style="margin-top:8px">أول ما تقوم: اكتب أحلامك${ldStreak()?` · سلسلة ${ldStreak()} يوم`:''}</div></div>`}
+function ldFlowHTML(){if(!ldOn()||flow.neutral||!(data.base.lucid.day<data.day))return '';const T=TECH[techOf(prevKey(flow.date||dkey(new Date())))],has=dreams().some(x=>x.date===(flow.date||dkey(new Date())));
+  const b=(f,v,t)=>`<button class="opt ${flow[f]===v?'on'+(v?'':' c'):''}" data-a="yn" data-f="${f}" data-v="${v?1:0}">${t}</button>`;
+  return `<div class="card" style="border-color:#8b7cf6"><div class="ptop"><b class="pname">الحلم الواعي</b><span class="lvb" style="background:#8b7cf6;color:#fff">فرعية</span></div><div class="muted">عن الليلة اللي فاتت. ما تكسر يومك.</div>
+    <div style="margin-top:10px">كتبت أحلامك أول ما قمت؟${has?' <span class="muted">(لقيت حلم مكتوب اليوم ✓)</span>':''}</div><div class="opts">${b('ldw',true,'إيه')}${b('ldw',false,'لا')}</div>
+    <div style="margin-top:10px">سويت ${T.n} الليلة اللي فاتت؟</div><div class="opts">${b('ldd',true,'إيه')}${b('ldd',false,'لا')}</div></div>`}
+
+/* ===== تعديل النوم: 3 مرات بالشهر مجاناً، وبعدها ينحسب كسر ===== */
+const SADJ_MAX=3,monKey=()=>{const n=new Date();return n.getFullYear()+'-'+(n.getMonth()+1)};
+const sadjUsed=()=>(data.sadjUses||[]).filter(x=>x.m===monKey()).length;
+const sadjNow=()=>data.sadj&&Date.now()-data.sadj.at<20*3600000?data.sadj:null;
+const fmtAbs=ts=>{const d=new Date(ts);return t12(String(d.getHours())+':'+String(d.getMinutes()))};
+function sadjPlan(reason,wake,slept){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),nm=Math.round((now-mid)/60000),A=m=>mid+m*60000,up=(m,s)=>Math.ceil(m/s)*s;
+  if(reason==='cant'){const N=up(nm,5),T=N+75;return {target:A(T),blocks:[[A(N),A(N+40),'قوم من الفراش. جوال بإضاءة خافتة وشي خفيف ما يحمّس (لا ألعاب ولا نقاشات ولا شي يفتح بالك).'],[A(N+40),A(N+65),'بدون شاشة: اشرب موية، تمدد، اقرأ شي ممل، أو تنفس بطيء.'],[A(N+65),A(T),'ارجع للفراش وشغّل صوت هادي أو بودكاست ممل منخفض.'],[A(T),0,'نوم. لو ما نمت خلال 20 دقيقة: قوم 15 دقيقة بإضاءة خافتة وسوّ شي ممل، وارجع. لا تنسدح وتفكر.']]}}
+  let w=tmin(wake);if(w>nm)w-=1440;const s=+slept||7,need=Math.min(17.5,Math.max(13,15.5-Math.max(0,7-s)*.75+Math.max(0,s-9)*.5))*60;
+  let T=Math.max(w+need,nm+150,tmin(data.base.sleepAt||'22:30')+(tmin(data.base.sleepAt||'22:30')<600?1440:0));T=up(T,15);
+  return {target:A(T),blocks:[[0,A(T-150),'وقتك عادي، بس بدون قيلولة وبدون كافيين.'],[A(T-150),A(T-60),'جوال وتسلية عادية (ساعة ونص). آخرها حط الجوال على الشاحن.'],[A(T-60),A(T-15),'نشاط هادي بدون شاشة: شاور دافي، قراءة، تمدد، إضاءة خافتة.'],[A(T-15),A(T),'جهّز الفراش، وشغّل صوت هادي أو بودكاست ممل منخفض.'],[A(T),0,'نوم. لو ما نمت خلال 20 دقيقة: قوم 15 دقيقة بإضاءة خافتة وسوّ شي ممل، وارجع. لا تنسدح وتفكر.']]}}
+function sadjBlocks(S){const now=Date.now();return `<ul class="list sadjl">${S.blocks.map(([f,t,x])=>{const on=(!f||now>=f)&&(!t||now<t);return `<li class="${on?'on':''}" style="display:block"><b>${f?fmtAbs(f):'الحين'}${t?' – '+fmtAbs(t):''}</b><div class="muted">${esc(x)}</div></li>`}).join('')}</ul>`}
+function sadjCard(){const S=sadjNow();if(!S)return '';return `<div class="card" style="border-color:var(--sand)"><b>خطة نوم الليلة (معدّلة)</b><div class="muted">${S.free?'ما تأثر على يومك ولا تهز الأساس.':'خلصت مرات الشهر، فهذي تنحسب كسر للنوم.'} النوم الساعة ${fmtAbs(S.target)}.</div>${sadjBlocks(S)}<div class="ptask" style="margin-top:10px"><span>بكرا</span><b>منبه ${fmtAbs(S.target+7.5*3600000)} وقم عليه</b><div class="muted" style="font-size:12px">حتى لو تعبان شوي. لا تعوّض بقيلولة طويلة، وكذا نومك يرجع يقرب من نافذتك.</div></div></div>`}
+function sadjView(){const S=sadjNow(),left=Math.max(0,SADJ_MAX-sadjUsed());
+  if(S)return `<h2>خطة نوم الليلة</h2><p class="muted">${S.reason==='cant'?'ما قدرت تنام':'قمت متأخر'} · ${S.free?'مجانية، ما تأثر على يومك':'تنحسب كسر للنوم'}</p>${sadjCard().replace('<div class="card" style="border-color:var(--sand)"><b>خطة نوم الليلة (معدّلة)</b>','<div class="card"><b>الخطة</b>')}
+    ${Date.now()-S.at<15*60000?'<button class="btn ghost full" data-a="sadjundo">ألغِ الخطة (متاح أول 15 دقيقة، وترجع لك المرة)</button>':''}`;
+  return `<h2>تعديل النوم</h2><p class="muted">للأيام اللي مستحيل تنام فيها بوقتك. يعطيك خطة واقعية تقدر تنام بعدها، بدون ما تنسدح وتفكر.</p>
+  <div class="card" style="border-color:${left?'var(--mint)':'var(--coral)'}"><b>${left?`باقي لك ${left} من ${SADJ_MAX} هالشهر`:'خلصت مرات هالشهر'}</b><div class="muted">${left?'ما تأثر على يومك ولا تهز الأساس. تتجدد أول كل شهر.':'لو استخدمته الحين، النوم ينحسب مكسور الليلة (اهتزاز فعلي). الخطة تطلع لك عادي.'}</div></div>
+  <div class="card"><b>وش الوضع؟</b><div class="opts" style="flex-direction:column"><button class="opt ${edit==='late'?'on':''}" data-a="sadjr" data-v="late">قمت متأخر، وما راح يجيني النوم بوقتي</button><button class="opt ${edit==='cant'?'on':''}" data-a="sadjr" data-v="cant">انسدحت وما قدرت أنام</button></div>
+  ${edit==='late'?`<div class="row" style="margin-top:12px"><div><label for="sjw">متى قمت؟</label><input type="time" id="sjw" value="13:00"></div><div><label for="sjs">كم ساعة نمت؟</label><input type="number" id="sjs" min="0" max="16" step="0.5" value="7"></div></div>`:''}
+  ${edit?`<button class="btn full" data-a="sadjgo" style="margin-top:12px">طلّع لي الخطة</button>`:''}<p class="muted" id="err"></p></div>`}
+function sadjApply(reason,wake,slept){const free=sadjUsed()<SADJ_MAX,P=sadjPlan(reason,wake,slept);(data.sadjUses=data.sadjUses||[]).push({m:monKey(),at:Date.now()});
+  const S={at:Date.now(),reason,wake:wake||'',slept:slept||'',free,target:P.target,blocks:P.blocks,rec:null};
+  if(reason==='cant'){const W=wakePend().filter(d=>data.log[d].date&&[dkey(new Date()),prevKey(dkey(new Date()))].includes(data.log[d].date)).pop();
+    if(W){const r=data.log[W];r.sadj={free,reason};delete r.wakeP;r.wake=null;r.sleep=free;S.rec=W;if(!free&&!r.neutral)queuePend(buildRecovery(['sleep']),W)}}
+  data.sadj=S;data.changes.push({day:data.day,what:`تعديل نوم (${reason==='cant'?'ما قدرت أنام':'قمت متأخر'})${free?'':' بعد ما خلصت مرات الشهر: انحسب كسر'}`,reason:'—'})}
+
 const wakePend=()=>winV2()?Object.keys(data.log).map(Number).sort((a,b)=>a-b).filter(d=>data.log[d]&&data.log[d].wakeP):[];
 const wakeReady=d=>true;
 const wakeDay=r=>r&&r.date?DAYN[new Date(wakeAt(r)).getDay()]:'';
-function wakeSet(d,v){const r=data.log[d];if(!r||!r.wakeP)return;r.wake=v;r.sleep=!!(r.bed&&v);delete r.wakeP}
+function wakeSet(d,v,r3){const r=data.log[d];if(!r||!r.wakeP)return;r.wake=v;if(r3!=null)r.r3=r3;r.sleep=!!(r.bed&&rulesOk(r)&&v&&r3!==false);delete r.wakeP}
+const WKA={};
 function wakeCard(){const P=wakePend().filter(wakeReady);if(!P.length)return '';
-  return `<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${P.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt" data-a="wakec" data-d="${d}" data-v="1">إيه</button><button class="opt" data-a="wakec" data-d="${d}" data-v="0">لا</button></div>`).join('')}</div>`}
+  return `<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${P.map(d=>{const r=data.log[d],A=WKA[d]||{},q3=!!r.rules,ok=A.w!=null&&(!q3||A.r3!=null),o=(f,v,t)=>`<button class="opt ${A[f]===v?'on'+(v?'':' c'):''}" data-a="wka" data-d="${d}" data-f="${f}" data-v="${v?1:0}">${t}</button>`;
+    return `<div style="margin-top:8px">قمت صباح ${wakeDay(r)} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts">${o('w',true,'إيه')}${o('w',false,'لا')}</div>
+    ${q3?`<div style="margin-top:8px">${R3T}؟</div><div class="opts">${o('r3',true,'إيه')}${o('r3',false,'لا')}</div>`:''}
+    <button class="btn full" data-a="wakec" data-d="${d}" ${ok?'':'disabled style="opacity:.5"'} style="margin-top:8px">أكّد</button>`}).join('<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">')}</div>`}
 function sleepWinForm(b,title,note){const W=b.logWin||{from:'20:00',to:'12:00'},g=b.grace||0;
   const bf=b.sleepAt||'22:30',bt=b.bedTo||tstr(tmin(bf)+(g||30)),wf=b.wake||'06:30',wt=b.wakeTo||tstr(tmin(wf)+(g||30));
   return `<h2>${title}</h2>${note?`<p class="muted">${note}</p>`:''}
@@ -1978,12 +2081,13 @@ function readSleepWin(){const b=$('#swb').value,b2=$('#swb2').value,w=$('#sww').
   if(winLen(w,w2)<1||winLen(w,w2)>240)return 'نافذة الاستيقاظ لازم تكون بين دقيقة و4 ساعات.';
   return {sleepAt:b,bedTo:b2,wake:w,wakeTo:w2,grace:0,logWin:{from:f,to:t}}}
 /* رموز تعديل لمرة وحدة. الرموز نفسها مو مكتوبة هنا، بس بصمتها */
-const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip'};
-const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق'};
+const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip','d5c4ddc7d1afb790eb336ec48ed2479a45469533cfd9cd63382a7d5cc6691c12':'lucid'};
+const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق',lucid:'الحلم الواعي'};
 async function useCode(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daira:'+code.trim()));
   const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''),type=CODES[h];
   if(!type)return {err:'الرمز غلط'};data.usedCodes=data.usedCodes||[];if(data.usedCodes.includes(h))return {err:'هذا الرمز مستخدم قبل'};
-  data.usedCodes.push(h);data.grants=data.grants||{};data.grants[type]=(data.grants[type]||0)+1;
+  data.usedCodes.push(h);if(type==='lucid'){data.base.lucid={on:true,day:data.day};data.changes.push({day:data.day,what:'رمز: انضاف الحلم الواعي كأولوية فرعية',reason:'—'});return {type,applied:true}}
+  data.grants=data.grants||{};data.grants[type]=(data.grants[type]||0)+1;
   data.changes.push({day:data.day,what:`رمز: صلاحية ${GRANT_TXT[type]} لمرة وحدة`,reason:'—'});return {type}}
 const socialIdx=()=>data.base.prios.findIndex(p=>/اجتماع/.test(p.n));
 
@@ -2535,7 +2639,7 @@ document.addEventListener('click',e=>{
   if(a==='swgrant'){if(!((data.grants||{}).sleep>0))return;edit='swgrant';render();setTimeout(swExplain,30);window.scrollTo(0,0)}
   if(a==='socgrant'){if(!((data.grants||{}).social>0))return;edit='socgrant';render();window.scrollTo(0,0)}
   if(a==='gcode'){const i=$('#gcode'),m=$('#gmsg');if(!i||!i.value.trim())return;
-    useCode(i.value).then(r=>{if(r.err){m.textContent=r.err;i.value='';return}save();render();setTimeout(()=>{const g=$('#gmsg');if(g)g.textContent=`تمام: عندك صلاحية ${GRANT_TXT[r.type]} لمرة وحدة.`},30)})}
+    useCode(i.value).then(r=>{if(r.err){m.textContent=r.err;i.value='';return}save();render();setTimeout(()=>{const g=$('#gmsg');if(g)g.textContent=r.applied?'تمام: انضاف الحلم الواعي. تلقاه في الرئيسية.':`تمام: عندك صلاحية ${GRANT_TXT[r.type]} لمرة وحدة.`},30)})}
   if(a==='swsave'){const isG=edit==='swgrant';if(isG&&!((data.grants||{}).sleep>0))return;if(!isG&&data.base.bedTo)return;
     const W=readSleepWin();if(typeof W==='string')return err(W);let why='إعداد أول مرة';
     if(isG){why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.')}
@@ -2570,9 +2674,24 @@ document.addEventListener('click',e=>{
   if(a==='ncancel'){flow.neutral=null;flow.trend=detectTrend();render()}
   if(a==='cancel'){flow=null;render()}
   if(a==='yn'){flow[b.dataset.f]=b.dataset.v==='1';if(b.dataset.f==='schoolDay'&&!flow.schoolDay)flow.school=null;
-    if(b.dataset.f==='bed'||b.dataset.f==='wake')flow.sleep=winV2()&&!flow.wakeNow?flow.bed:flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake);render()}
+    if(['bed','wake','r1','r2','r4'].includes(b.dataset.f))calcSleep();render()}
   if(a==='wcf'){flow.wc[b.dataset.d]=b.dataset.v==='1';render()}
-  if(a==='wakec'){const d=+b.dataset.d,v=b.dataset.v==='1',r0=data.log[d];wakeSet(d,v);if(!v&&r0&&!r0.neutral)queuePend(buildRecovery(['sleep']),d);save();render()}
+  if(a==='wcf3'){flow.wc3=flow.wc3||{};flow.wc3[b.dataset.d]=b.dataset.v==='1';render()}
+  if(a==='btgo'){btStart();return}
+  if(a==='btlog'){view='home';if(flow)render();else startFlow();window.scrollTo(0,0);return}
+  if(a==='dsave'){const t=($('#dtx')||{}).value.trim(),lc=!!($('#dlc')||{}).checked;if(t.length<3)return err('اكتب الحلم، ولو جملة.');data.dreams=data.dreams||[];
+    if(dreamEdit){const x=data.dreams.find(z=>z.id===dreamEdit);if(x){x.t=t;x.lucid=lc}}else data.dreams.push({id:uid(),at:Date.now(),date:dkey(new Date()),t,lucid:lc});dreamEdit=null;save();render();return}
+  if(a==='dnone'){data.dreams=data.dreams||[];data.dreams.push({id:uid(),at:Date.now(),date:dkey(new Date()),t:'',none:true,lucid:false});save();render();return}
+  if(a==='dedit'){dreamEdit=b.dataset.v;render();window.scrollTo(0,0);return}
+  if(a==='dcancel'){dreamEdit=null;render();return}
+  if(a==='ddel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟';return}data.dreams=dreams().filter(x=>x.id!==b.dataset.v);save();render();return}
+  if(a==='sadjr'){edit=b.dataset.v;render();return}
+  if(a==='sadjgo'){if(sadjNow())return;const R=edit;if(R!=='late'&&R!=='cant')return;let w='',sl='';if(R==='late'){w=($('#sjw')||{}).value;sl=($('#sjs')||{}).value;if(!w)return err('حدد متى قمت.');if(sl===''||isNaN(+sl))return err('حدد كم ساعة نمت.')}
+    sadjApply(R,w,sl);edit=null;save();render();window.scrollTo(0,0);return}
+  if(a==='sadjundo'){const S=data.sadj;if(!S||Date.now()-S.at>15*60000)return;if(S.rec!=null){const r=data.log[S.rec];if(r){delete r.sadj;r.wakeP=true;r.sleep=r.bed&&rulesOk(r)}}
+    data.sadjUses=(data.sadjUses||[]).filter(x=>x.at!==S.at&&Math.abs(x.at-S.at)>2000);data.sadj=null;data.changes.push({day:data.day,what:'إلغاء تعديل النوم',reason:'—'});save();render();return}
+  if(a==='wka'){const d=b.dataset.d;WKA[d]=Object.assign({},WKA[d],{[b.dataset.f]:b.dataset.v==='1'});render();return}
+  if(a==='wakec'){const d=+b.dataset.d,A=WKA[d]||{},r0=data.log[d];if(A.w==null||(r0&&r0.rules&&A.r3==null))return;const before=r0&&r0.bed&&rulesOk(r0);wakeSet(d,A.w,r0&&r0.rules?A.r3:null);delete WKA[d];if(before&&r0&&!r0.sleep&&!r0.neutral)queuePend(buildRecovery(['sleep']),d);save();render()}
   if(a==='rskip'){const box=b.closest('.rsk'),i=box.querySelector('.rskc'),m=box.querySelector('.rskm'),pid=b.dataset.v;if(!i.value.trim())return;
     useCode(i.value).then(x=>{i.value='';if(x.err){m.textContent=x.err;return}
       if(x.type!=='recskip'){save();m.textContent=`هذا رمز ${GRANT_TXT[x.type]}، انحفظت الصلاحية`;return}
@@ -2728,7 +2847,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['weakc','board','sync','lock','data','theme','rec','sound','home'];
+const NO_DRAFT=['dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
@@ -2743,7 +2862,7 @@ window.addEventListener('blur',draftSave);
 const _render=render;
 render=function(){
   draftDirty=false;clearTimeout(draftT);
-  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx();duckUpd()}catch(e){}try{SUN.mount()}catch(e){}try{lvlPop()}catch(e){}
+  renderN++;applyTheme();_render();shown={k:pageKey(),view,edit};try{applyAllFx();duckUpd()}catch(e){}try{SUN.mount()}catch(e){}try{lvlPop()}catch(e){}try{btTick()}catch(e){}
   if(flow)lsSet(FLOW_KEY,{t:Date.now(),f:flow,day:data.day});else lsSet(FLOW_KEY,null);
   if(clickPending)return;
   const o=drafts(),d=o[shown.k];if(!d)return;
