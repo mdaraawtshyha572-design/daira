@@ -1115,8 +1115,10 @@ function ideasView(){
   <ul class="list" style="margin-top:10px">${data.ideas.map((i,k)=>`<li><span>${esc(i.t)}</span><button class="x" data-a="delidea" data-k="${k}" aria-label="حذف">✕</button></li>`).join('')||'<li class="muted">فاضي.</li>'}</ul></div>`;
 }
 
+let PST=null;try{const S=navigator.storage;if(S&&S.persist)S.persist().then(v=>v||(S.persisted?S.persisted():false)).then(v=>{PST=!!v;if(view==='data')render()}).catch(()=>{PST=false});else PST=false}catch(e){PST=false}
 function dataView(){
   return `<h2>البيانات</h2><p class="muted">بياناتك محفوظة في هذا المتصفح بس. انسخ نسخة احتياطية كل فترة واحفظها عندك.</p>
+  <div class="card" style="border-color:${PST?'var(--mint)':PST===false?'var(--coral)':'var(--line)'}"><b>الحفظ الدائم: ${PST?'مفعّل ✓':PST===false?'غير مفعّل':'يتأكد…'}</b><div class="muted">${PST?'الجوال وافق إنه ما يمسح بيانات التطبيق.':PST===false?'الجوال ما وافق للحين. استخدم التطبيق من أيقونة الشاشة الرئيسية بانتظام، وهو يعيد الطلب كل ما تفتحه. وخل المزامنة شغالة.':''}</div></div>
   <div class="card"><b>نسخة احتياطية</b><textarea id="exp" readonly style="min-height:120px;margin-top:8px">${esc(JSON.stringify(data))}</textarea>
   <button class="btn ghost" data-a="copy" style="margin-top:8px">انسخ</button> <span class="muted" id="cmsg"></span></div>
   <div class="card"><b>استرجاع</b><textarea id="imp" placeholder="الصق النسخة هنا" style="margin-top:8px"></textarea>
@@ -2880,7 +2882,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-20a';
+(function(){const APP_V='2026-12-20b';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
