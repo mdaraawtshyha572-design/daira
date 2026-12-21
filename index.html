@@ -788,8 +788,9 @@ function render(){
   if(view==='sound')return app.innerHTML=back+soundView();
   if(view==='weakc')return app.innerHTML=back+weakcView();
   if(view==='dreams')return app.innerHTML=dreamsView();
-  if(view==='house')return app.innerHTML=houseView();
+  if(view==='house'&&data.hsess)view='hsess';
   if(view==='hsess'){app.innerHTML=hsView();setTimeout(hsTick,0);return}
+  if(view==='house')return app.innerHTML=houseView();
   if(view==='sadj')return app.innerHTML=sadjView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
@@ -3014,7 +3015,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-21b';
+(function(){const APP_V='2026-12-21c';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
