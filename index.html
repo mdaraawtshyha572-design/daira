@@ -789,6 +789,7 @@ function render(){
   if(view==='weakc')return app.innerHTML=back+weakcView();
   if(view==='dreams')return app.innerHTML=dreamsView();
   if(view==='house')return app.innerHTML=houseView();
+  if(view==='hsess'){app.innerHTML=hsView();setTimeout(hsTick,0);return}
   if(view==='sadj')return app.innerHTML=sadjView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
@@ -2024,15 +2025,16 @@ const dDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5)
 const hLeft=x=>x.last?x.every-dDiff(x.last,dkey(new Date())):0;
 const hSt=x=>{const l=hLeft(x);return l>1?`باقي ${l} أيام`:l===1?'بكرة':l===0?'مستحق اليوم':`متأخر ${-l} ${-l===1?'يوم':'أيام'}`};
 const houseOn=()=>!!(data.base&&data.base.prios&&data.base.prios.some(p=>/بيت|أهل|اهل/.test(p.n)))||!!data.house;
-function houseCard(){if(!houseOn())return '';const H=house(),D=H.items.filter(x=>hLeft(x)<=0),I=H.ideas.filter(x=>!x.done);
-  return `<div class="card"><div class="ptop"><b class="pname">الأهل والبيت اليوم</b><button class="btn ghost" data-a="go" data-v="house" style="flex:0 0 auto;padding:6px 12px">افتح</button></div>
+function houseCard(){if(!houseOn())return '';if(data.hsess)return hsCard();const H=house(),D=H.items.filter(x=>hLeft(x)<=0),I=H.ideas.filter(x=>!x.done);
+  return `<div class="card"><div class="ptop"><b class="pname">الأهل والبيت اليوم</b><button class="btn ghost" data-a="go" data-v="house" style="flex:0 0 auto;padding:6px 12px">القائمة</button></div>
   <ol style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9">
    <li>10 دقايق: اكتب أفكار تساعد البيت.</li>
    <li>الدوري: ${D.length?D.map(x=>`<span style="display:inline-flex;gap:6px;align-items:center;margin:2px 6px 2px 0"><b>${esc(x.n)}</b><button class="opt" data-a="hdone" data-v="${x.id}" style="padding:4px 10px">✓</button></span>`).join(''):'<span class="muted">ما فيه شي مستحق ✓</span>'}</li>
    <li>بعدها الأفكار: ${I.length?I.slice(0,3).map(x=>esc(x.t)).join('، ')+(I.length>3?` <span class="muted">(+${I.length-3})</span>`:''):'<span class="muted">ما فيه أفكار مكتوبة</span>'}</li></ol>
-  <div class="muted" style="font-size:12px;margin-top:6px">الوقت الزايد مسموح، بس ما يعطيك نقاط فوق المثالي.</div></div>`}
+  <div class="muted" style="font-size:12px;margin-top:6px">الوقت الزايد مسموح، بس ما يعطيك نقاط فوق المثالي.</div>
+  ${data.hsess?'':'<button class="btn full" data-a="hsgo" style="margin-top:10px">ابدأ الجلسة ⏱</button>'}</div>`}
 function houseView(){const H=house();
-  return `<h2>الأهل والبيت</h2><p class="muted">الترتيب: 10 دقايق أفكار، بعدها الدوري المستحق، بعدها الأفكار. الوقت ثابت مع أولويتك، والمهام تعدّلها هنا متى ما بغيت.</p>
+  return `<h2>الأهل والبيت</h2>${data.hsess?hsCard():'<button class="btn full big" data-a="hsgo" style="margin-bottom:12px">ابدأ الجلسة ⏱</button>'}<p class="muted">الترتيب: 10 دقايق أفكار، بعدها الدوري المستحق، بعدها الأفكار. الوقت ثابت مع أولويتك، والمهام تعدّلها هنا متى ما بغيت.</p>
   <div class="card"><b>أفكار تساعد البيت</b><div class="row" style="margin-top:8px"><input id="hit" placeholder="مثلاً: أنظف الصالة الصغيرة"><button class="btn" data-a="hiadd" style="flex:0 0 auto">ضيف</button></div>
    ${H.ideas.filter(x=>!x.done).length?`<ul class="list">${H.ideas.filter(x=>!x.done).map(x=>`<li><span>${esc(x.t)}</span><span style="display:flex;gap:6px"><button class="btn ghost" data-a="hidone" data-v="${x.id}" style="padding:6px 12px">سويتها</button><button class="x" data-a="hidel" data-v="${x.id}" aria-label="حذف">✕</button></span></li>`).join('')}</ul>`:'<p class="muted" style="margin-bottom:0">ما فيه أفكار للحين.</p>'}
    ${H.ideas.some(x=>x.done)?`<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">اللي سويته (${H.ideas.filter(x=>x.done).length})</summary><ul class="list">${H.ideas.filter(x=>x.done).slice(-20).reverse().map(x=>`<li><span class="muted">${esc(x.t)}</span><button class="btn ghost" data-a="hipromo" data-v="${x.id}" style="padding:6px 12px">خلها دورية</button></li>`).join('')}</ul></details>`:''}</div>
@@ -2041,6 +2043,45 @@ function houseView(){const H=house();
      <button class="btn ghost" data-a="hdone" data-v="${x.id}" style="flex:0 0 auto;padding:6px 12px">سويته</button><button class="x" data-a="hdel" data-v="${x.id}" aria-label="حذف">✕</button></div></li>`).join('')||'<li class="muted">ما فيه شي.</li>'}</ul>
    <div class="row" style="margin-top:10px"><input id="hn" placeholder="مثلاً: أنظف الصالة"><input id="he" type="number" min="1" max="90" value="7" style="max-width:80px"><button class="btn" data-a="hadd" style="flex:0 0 auto">ضيف</button></div>
    <p class="muted" id="err"></p></div>`}
+
+
+/* ===== جلسة الأهل والبيت: مؤقت + المهمة الحالية ===== */
+const hPrio=()=>(cur()&&cur().prios||[]).find(p=>/بيت|أهل|اهل/.test(p.n));
+const hMins=t=>{const m=String(t||'').match(/[\d.]+/);if(!m)return 0;return Math.round(+m[0]*(/ساع/.test(t)?60:1))};
+const hsEl=()=>{const S=data.hsess;if(!S)return 0;return (S.acc||0)+(S.run?Date.now()-S.run:0)};
+const mmss=ms=>{const t=Math.floor(ms/1000),m=Math.floor(t/60),s=t%60;return (m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+function hsStart(){data.hsess={at:Date.now(),acc:0,run:Date.now(),phase:'ideas',ideasMs:0,skipT:[],skipI:[]};view='hsess';save();render();window.scrollTo(0,0)}
+function hsCurT(){const S=data.hsess;return house().items.find(x=>hLeft(x)<=0&&!S.skipT.includes(x.id))}
+function hsCurI(){const S=data.hsess;return house().ideas.find(x=>!x.done&&!S.skipI.includes(x.id))}
+function hsTick(){const S=data.hsess,el=document.getElementById('hsT');if(!S||!el)return;const e=hsEl(),P=hPrio(),mn=P?hMins(lvMin(P,schoolDayToday())):0,id=P?hMins(lvIdeal(P,schoolDayToday())):0;
+  el.textContent=mmss(e);const bar=document.getElementById('hsBar');if(bar&&id)bar.style.width=Math.min(100,e/60000/id*100)+'%';
+  const st=document.getElementById('hsSt');if(st)st.textContent=id&&e>=id*60000?'وصلت المثالي ✓ (الزايد مسموح، بدون نقاط)':mn&&e>=mn*60000?'وصلت المطلوب ✓':mn?`باقي ${Math.ceil(mn-e/60000)} دقيقة على المطلوب`:'';
+  const ir=document.getElementById('hsIR');if(ir&&S.phase==='ideas'){const left=10*60000-(e-(S.ideasStartEl||0));ir.textContent=left>0?`باقي ${mmss(left)} على الأفكار`:'خلصت الـ10 دقايق، روح للدوري'}}
+setInterval(hsTick,1000);
+function hsAddBox(){return `<div class="row" style="margin-top:10px"><input id="hsi" placeholder="+ فكرة للبيت"><button class="btn ghost" data-a="hsadd" style="flex:0 0 auto">ضيف</button></div>`}
+function hsView(){const S=data.hsess;if(!S)return `<h2>الأهل والبيت</h2><button class="btn full big" data-a="hsgo">ابدأ الجلسة ⏱</button>`;
+  const P=hPrio(),mn=P?hMins(lvMin(P,schoolDayToday())):0,id=P?hMins(lvIdeal(P,schoolDayToday())):0,H=house();
+  const top=`<div class="card" style="text-align:center"><div class="muted">${P?esc(P.n):'الأهل والبيت'}${mn?` · المطلوب ${mn}د`:''}${id?` · المثالي ${id}د`:''}</div>
+    <div id="hsT" style="font-size:52px;font-weight:800;letter-spacing:1px;margin:6px 0;font-variant-numeric:tabular-nums">${mmss(hsEl())}</div>
+    ${id?`<div style="height:8px;background:var(--line);border-radius:6px;overflow:hidden;position:relative"><div id="hsBar" style="height:100%;width:0;background:var(--mint)"></div>${mn&&id>mn?`<i style="position:absolute;top:0;bottom:0;left:${mn/id*100}%;width:2px;background:var(--sand)"></i>`:''}</div>`:''}
+    <div class="muted" id="hsSt" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:10px">${S.run?'<button class="btn ghost" data-a="hspause">⏸ وقّف مؤقتاً</button>':'<button class="btn" data-a="hsresume">▶ كمّل</button>'}<button class="btn ghost" data-a="hsend">خلّص الجلسة</button></div></div>`;
+  const steps=`<div class="row" style="margin-bottom:10px;gap:6px">${[['ideas','1. أفكار'],['tasks','2. الدوري'],['ideas2','3. الأفكار']].map(([k,t])=>`<button class="opt ${S.phase===k?'on':''}" data-a="hsph" data-v="${k}" style="flex:1">${t}</button>`).join('')}</div>`;
+  let body='';
+  if(S.phase==='ideas'){const L=H.ideas.filter(x=>!x.done);
+    body=`<div class="card"><b>اكتب أفكار تساعد البيت</b><div class="muted" id="hsIR"></div>${hsAddBox()}
+      ${L.length?`<ul class="list">${L.slice().reverse().map(x=>`<li><span>${esc(x.t)}</span></li>`).join('')}</ul>`:''}
+      <button class="btn full" data-a="hsph" data-v="tasks" style="margin-top:10px">التالي: الدوري ←</button></div>`}
+  else if(S.phase==='tasks'){const T=hsCurT(),left=H.items.filter(x=>hLeft(x)<=0&&!S.skipT.includes(x.id)).length;
+    body=T?`<div class="card" style="text-align:center"><div class="muted">المهمة الحالية${left>1?` · باقي ${left-1} بعدها`:''}</div><div style="font-size:28px;font-weight:800;margin:10px 0">${esc(T.n)}</div><div class="muted">${hSt(T)} · كل ${T.every} ${T.every===1?'يوم':'أيام'}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-a="hstdone" data-v="${T.id}">سويتها ✓</button><button class="btn ghost" data-a="hstskip" data-v="${T.id}">بعدين</button></div></div>${'<div class="card">'+hsAddBox()+'</div>'}`
+      :`<div class="card" style="text-align:center"><b>خلص الدوري ✓</b><button class="btn full" data-a="hsph" data-v="ideas2" style="margin-top:10px">التالي: الأفكار ←</button></div><div class="card">${hsAddBox()}</div>`}
+  else {const I=hsCurI(),left=H.ideas.filter(x=>!x.done&&!S.skipI.includes(x.id)).length;
+    body=I?`<div class="card" style="text-align:center"><div class="muted">الفكرة الحالية${left>1?` · باقي ${left-1} بعدها`:''}</div><div style="font-size:24px;font-weight:800;margin:10px 0">${esc(I.t)}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-a="hsidone" data-v="${I.id}">سويتها ✓</button><button class="btn ghost" data-a="hsiskip" data-v="${I.id}">التالية</button></div></div><div class="card">${hsAddBox()}</div>`
+      :`<div class="card" style="text-align:center"><b>ما فيه أفكار باقية</b><div class="muted">ضيف فكرة وسوّها، أو خلّص الجلسة.</div>${hsAddBox()}${S.skipI.length?'<button class="btn ghost full" data-a="hsireset" style="margin-top:10px">ارجع للأفكار اللي أجّلتها</button>':''}</div>`}
+  return `<h2>جلسة الأهل والبيت</h2>${top}${steps}${body}`}
+function hsCard(){const S=data.hsess;if(!S)return '';return `<button class="btn full" data-a="go" data-v="hsess" style="margin-bottom:12px">⏱ جلسة البيت شغالة: ${mmss(hsEl())}${S.run?'':' (موقفة)'} · كمّل</button>`}
 
 /* ===== قائمة الأحلام ===== */
 let dreamEdit=null;
@@ -2708,6 +2749,19 @@ document.addEventListener('click',e=>{
     edit=null;save();render()}
   if(a==='absgo'){const T=absTarget();if(!T)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent=`متأكد؟ غياب ${DAYN[T.wd]} (اضغط مرة ثانية)`;return}data.abs={date:T.k,at:Date.now()};data.changes.push({day:data.day,what:`إعلان غياب ${DAYN[T.wd]} (أسبوع ميت)`,reason:'—'});save();render();return}
   if(a==='abscancel'){data.abs=null;save();render();return}
+  if(a==='hsgo'){if(!data.hsess)hsStart();else{view='hsess';render()}return}
+  if(a==='hspause'){const S=data.hsess;if(S&&S.run){S.acc=(S.acc||0)+Date.now()-S.run;S.run=null;save();render()}return}
+  if(a==='hsresume'){const S=data.hsess;if(S&&!S.run){S.run=Date.now();save();render()}return}
+  if(a==='hsph'){const S=data.hsess;if(S){S.phase=b.dataset.v;if(S.phase==='ideas')S.ideasStartEl=hsEl();save();render();window.scrollTo(0,0)}return}
+  if(a==='hsadd'){const i=$('#hsi'),t=i?i.value.trim():'';if(t.length<2)return;house().ideas.push({id:uid(),t,at:Date.now(),done:false});save();render();setTimeout(()=>{const j=$('#hsi');if(j)j.focus()},30);return}
+  if(a==='hstdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){x.last=dkey(new Date());save();render()}return}
+  if(a==='hstskip'){const S=data.hsess;if(S){S.skipT.push(b.dataset.v);save();render()}return}
+  if(a==='hsidone'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){x.done=true;x.doneAt=Date.now();save();render()}return}
+  if(a==='hsiskip'){const S=data.hsess;if(S){S.skipI.push(b.dataset.v);save();render()}return}
+  if(a==='hsireset'){const S=data.hsess;if(S){S.skipI=[];save();render()}return}
+  if(a==='hsend'){const S=data.hsess;if(!S)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}
+    const m=Math.round(hsEl()/60000),k=dkey(new Date());(data.hsLog=data.hsLog||{})[k]=((data.hsLog||{})[k]||0)+m;data.hsess=null;view='house';save();render();
+    setTimeout(()=>{const e=$('#err');if(e)e.textContent=`خلصت الجلسة: ${m} دقيقة${data.hsLog[k]>m?` (اليوم كله ${data.hsLog[k]} دقيقة)`:''}.`},30);return}
   if(a==='hdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){x.last=dkey(new Date());save();render()}return}
   if(a==='hdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}const H=house();H.items=H.items.filter(i=>i.id!==b.dataset.v);save();render();return}
   if(a==='hadd'){const n=($('#hn')||{}).value.trim(),e=Math.round(+($('#he')||{}).value);if(n.length<2)return err('اكتب اسم المهمة.');if(!(e>=1&&e<=90))return err('المدة من 1 لين 90 يوم.');house().items.push({id:uid(),n,every:e,last:null});save();render();return}
@@ -2925,7 +2979,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['house','dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
+const NO_DRAFT=['hsess','house','dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
@@ -2960,7 +3014,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-21a';
+(function(){const APP_V='2026-12-21b';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
