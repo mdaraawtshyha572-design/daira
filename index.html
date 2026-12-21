@@ -788,6 +788,7 @@ function render(){
   if(view==='sound')return app.innerHTML=back+soundView();
   if(view==='weakc')return app.innerHTML=back+weakcView();
   if(view==='dreams')return app.innerHTML=dreamsView();
+  if(view==='house')return app.innerHTML=houseView();
   if(view==='sadj')return app.innerHTML=sadjView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
@@ -856,7 +857,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:sunCard()+sadjCard()+prioCard()+ldCard()+recCard()+wakeCard()+homeBtns()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})()+wkBtn()+`<button class="btn ghost full" data-a="go" data-v="sadj" style="margin-top:10px">ما أقدر أنام بوقتي (تعديل النوم)</button>`,
+    start:sunCard()+sadjCard()+absCard()+prioCard()+houseCard()+ldCard()+recCard()+wakeCard()+homeBtns()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled style="opacity:.55;cursor:default">${L.msg}</button>`})()+wkBtn()+`<button class="btn ghost full" data-a="go" data-v="sadj" style="margin-top:10px">ما أقدر أنام بوقتي (تعديل النوم)</button>`,
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
     <button data-a="go" data-v="progress"><b>${a7==null?'—':Math.round(a7)}</b><span>معدل آخر 7 أيام</span></button>
@@ -941,6 +942,7 @@ function moreView(){
   ${it('vent','فضفضة',(data.vents||[]).length?`${data.vents.length} كتابة`:'اكتب أي شي في بالك')}
   ${it('system','النظام','الأساس، الأهداف والأولويات، التضحيات، سجل التعديلات')}
   ${it('dreams','قائمة الأحلام','اكتب أحلامك أول ما تقوم')}
+  ${it('house','الأهل والبيت','المهام الدورية وأفكار البيت')}
   ${it('weakc','محتوى لحظة الضعف','المهام والأسئلة والكلام لكل حالة')}
   ${it('rec','محتوى الريكفري','المهام والكلام والأسئلة ورسائلك، ووقت كل خطوة')}
   ${it('ideas','صندوق الأفكار',data.ideas.length?`${data.ideas.length} فكرة تنتظر المراجعة`:'أفكار التعديل تنحفظ هنا لين يفتح التعديل')}
@@ -975,6 +977,14 @@ function systemView(){
   if(edit==='swsetup'||edit==='swgrant')return sleepWinForm(b,'النوم وتسجيل اليوم',edit==='swsetup'?'إعداد لمرة وحدة. بعدها ينقفل، وما يتعدّل إلا برمز.':'تعديل برمز: بعد ما تحفظ، الصلاحية تخلص.')+`
     ${edit==='swgrant'?`<label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>`:''}
     <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="swsave">احفظ</button></div><p class="muted" id="err"></p>`;
+  if(edit==='pgrant'){const i=PGI;if(!b.prios[i])return `<button class="btn ghost" data-a="editcancel">رجوع</button>`;
+    return `<h2>تعديل ${esc(b.prios[i].n)}</h2><p class="muted">تعديل برمز لهذي الأولوية بس. بعد ما تحفظ، الصلاحية تخلص.</p>
+    <div class="only1">${sysForm({goals:b.goals,prios:[b.prios[i]],rules:b.rules},'base')}</div>
+    <label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>
+    <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="pgsave">احفظ</button></div><p class="muted" id="err"></p>`}
+  if(edit==='mfix')return `<h2>تصحيح أوقات الصيانة</h2><p class="muted">مرة وحدة بدون رمز. صحّح المدد اللي كانت غلط. "راحة يوم بعد كل كم مرة": مثلاً الغسيل كل يوم مع راحة بعد كل 2 = يومين وراحة يوم.</p>
+    ${maintForm(maintList())}
+    <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="mfixsave">احفظ</button></div><p class="muted" id="err"></p>`;
   if(edit==='socgrant'){const i=socialIdx();if(i<0)return `<h2>تعديل الاجتماعي</h2><p class="muted">ما لقيت أولوية اسمها فيه "اجتماع".</p><button class="btn ghost" data-a="editcancel">رجوع</button>`;
     return `<h2>تعديل الاجتماعي</h2><p class="muted">تعديل برمز لهذي الأولوية بس. بعد ما تحفظ، الصلاحية تخلص.</p>
     <div class="only1">${sysForm({goals:b.goals,prios:[b.prios[i]],rules:b.rules},'base')}</div>
@@ -996,14 +1006,16 @@ function systemView(){
     ${(data.grants||{}).sleep>0?`<button class="btn" data-a="swgrant" style="margin-top:10px">عدّل نافذة النوم (رمز، مرة وحدة)</button>`:''}</div>
   <div class="card"><b>رمز تعديل</b><p class="muted">بعض الأشياء مقفولة عشان النظام ما يخرب. الرمز يعطيك تعديل واحد بس، ويخلص بعدها.</p>
     ${(data.grants||{}).social>0?`<button class="btn full" data-a="socgrant" style="margin-bottom:10px">عدّل الاجتماعي (رمز، مرة وحدة)</button>`:''}
+    ${(data.grants||{}).prio>0?`<div class="muted" style="margin-bottom:6px">اختر الأولوية اللي تبي تعدّلها (مرة وحدة):</div>${b.prios.map((p,i)=>`<button class="btn full" data-a="pgpick" data-v="${i}" style="margin-bottom:8px">عدّل ${esc(p.n)}</button>`).join('')}`:''}
     <div class="row"><input id="gcode" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="gcode" style="flex:0 0 auto">استخدم</button></div>
     <p class="muted" id="gmsg" style="margin-bottom:0"></p></div>
   <div class="card"><div class="row" style="align-items:center"><b>الأهداف والأولويات</b><span class="lock" style="text-align:left">${pl?`🔒 يفتح بعد ${pl} يوم`:'متاح للتعديل'}</span></div>
     ${goalsList(b)}${prioList(b)}
     ${pl?'':`<button class="btn ghost" data-a="editprios" style="margin-top:10px">عدّل الأهداف والأولويات</button>`}</div>
   <div class="card"><div class="row" style="align-items:center"><b>الصيانة</b><span class="lock" style="text-align:left">${b.maint?(pl?`🔒 تتعدّل مع الأولويات بعد ${pl} يوم`:'متاح للتعديل مع الأولويات'):''}</span></div>
-    ${b.maint?(b.maint.length?`<ul class="list">${b.maint.map(x=>{const st=mStatus(x);return `<li><span><b>${esc(x.n)}</b> <span class="muted">· كل ${x.every} ${x.every===1?'يوم':'أيام'}${x.imp?' · مهم':''}</span></span><span class="fb ${st.cls==='bad'?'bad':''}">${st.t}</span></li>`}).join('')}</ul>`:'<p class="muted">ما فيه شي.</p>')
-      :`<p class="muted">جديد: أشياء دورية زي التروش والحلاقة، وحد أدنى أسهل للإجازة.</p><button class="btn ghost" data-a="newfeat">جهّزها الحين</button>`}</div>
+    ${b.maint?(b.maint.length?`<ul class="list">${b.maint.map(x=>{const st=mStatus(x);return `<li><span><b>${esc(x.n)}</b> <span class="muted">· كل ${x.every} ${x.every===1?'يوم':'أيام'}${x.rest>0?` · راحة يوم بعد كل ${x.rest}`:''}${x.imp?' · مهم':''}</span></span><span class="fb ${st.cls==='bad'?'bad':''}">${st.t}</span></li>`}).join('')}</ul>`:'<p class="muted">ما فيه شي.</p>')
+      :`<p class="muted">جديد: أشياء دورية زي التروش والحلاقة، وحد أدنى أسهل للإجازة.</p><button class="btn ghost" data-a="newfeat">جهّزها الحين</button>`}
+    ${b.maint&&!data.mfix1?`<button class="btn full" data-a="mfix" style="margin-top:10px">صحّح أوقات الصيانة (مرة وحدة، بدون رمز)</button>`:''}</div>
   <div class="card"><div class="row" style="align-items:center"><b>التضحيات الدائمة</b><span class="lock" style="text-align:left">${fl?`الشيل مقفول ${fl} يوم`:'الشيل متاح'}</span></div>
     <p class="muted">أشياء تركتها وما ترجع لها. الإضافة متاحة دايماً، والشيل صارم زي الأساس.</p>
     ${sacList(b.sacs||[],{del:!fl})}${sacForm('base')}</div>
@@ -1299,7 +1311,7 @@ function recCard(){const P=recPend();if(!P.length)return '';
     <button class="btn full" data-a="recgo">ابدأ الريكفري</button>${rskBox(P[0].id)}</div>`}
 /* المحتوى المربوط بالنوم أو الأسنان أو المدرسة يطلع بس لو هذا اللي خربته */
 const fOK=(x,M)=>!x.f||String(x.f).split(',').some(t=>M.includes(t));
-const brokeNow=()=>!flow?[]:[(flow.sleep===false||Object.values(flow.wc||{}).includes(false)||Object.values(flow.wc3||{}).includes(false))&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&'school'].filter(Boolean);
+const brokeNow=()=>!flow?[]:[(flow.sleep===false||Object.values(flow.wc||{}).includes(false)||Object.values(flow.wc3||{}).includes(false))&&'sleep',flow.teeth===false&&'teeth',flow.schoolDay&&flow.school===false&&!(absF()&&flow.absCh===true)&&'school'].filter(Boolean);
 function buildRecovery(Mo,lv){
   const level=lv||Math.min(3,missStreak()+1);
   const steps=[],M=Mo||brokeNow();
@@ -1322,7 +1334,7 @@ function buildRecovery(Mo,lv){
   return {type:'found',level,steps,i:0,t0:Date.now(),reason:'',answers:[],commit:'',f:M};
 }
 
-const foundReady=()=>flow.sleep!==null&&(flow.wpend||[]).every(d=>flow.wc[d]!=null&&(!(data.log[d]||{}).rules||(flow.wc3||{})[d]!=null))&&flow.teeth!==null&&(!schoolOn()||!flow.schoolDay||flow.school!==null);
+const foundReady=()=>flow.sleep!==null&&(flow.wpend||[]).every(d=>flow.wc[d]!=null&&(!(data.log[d]||{}).rules||(flow.wc3||{})[d]!=null))&&flow.teeth!==null&&(!schoolOn()||!flow.schoolDay||flow.school!==null)&&!(flow.schoolDay&&flow.school===false&&absF()&&flow.absCh==null);
 function stepsBar(cur){
   const S=['found',...(activeSacs().length?['sac']:[]),'prios'],T={found:'الأساس',sac:'التضحيات',prios:'الأولويات'};
   const ci=S.indexOf(cur);
@@ -1346,7 +1358,8 @@ function flowView(){
     :`<div class="card"><b>نمت في وقتك (${esc(data.base.sleepAt)})؟</b><div class="opts">${yn('sleep',true,'إيه')}${yn('sleep',false,'لا')}</div></div>`}
     <div class="card"><b>فرّشت أسنانك؟</b><div class="opts">${yn('teeth',true,'إيه')}${yn('teeth',false,'لا')}</div></div>
     ${schoolOn()?`<div class="card"><b>اليوم يوم دراسة؟</b><div class="opts">${yn('schoolDay',true,'إيه')}${yn('schoolDay',false,'لا، إجازة')}</div>
-      ${flow.schoolDay?`<b style="display:block;margin-top:14px">رحت المدرسة؟</b><div class="opts">${yn('school',true,'إيه')}${yn('school',false,'لا')}</div>`:''}</div>`:''}
+      ${flow.schoolDay?`<b style="display:block;margin-top:14px">رحت المدرسة؟</b><div class="opts">${yn('school',true,'إيه')}${yn('school',false,'لا')}</div>
+      ${flow.school===false?(absF()?`<div style="margin-top:12px"><span class="fb">غياب معلن ✓ (أسبوع ميت)</span></div><b style="display:block;margin-top:10px">سويت التحدي الاجتماعي الخفيف؟</b><div class="opts">${yn('absCh',true,'إيه')}${yn('absCh',false,'لا')}</div><p class="muted" style="margin:6px 0 0">بدونه الغياب ينحسب كسر.</p>`:`<p class="muted" style="margin:10px 0 0">غياب بدون إعلان قبلها بليلة: ينحسب كسر.</p>`):''}`:''}</div>`:''}
     <div class="row"><button class="btn ghost" data-a="cancel">رجوع</button><button class="btn" data-a="found-next" ${!foundReady()?'disabled style="opacity:.5"':''}>التالي</button></div>
     ${flow.neutral?'':`<button class="lkforgot" data-a="nopen" style="display:block;margin:18px auto 0">اليوم فيه ظرف طارئ أو أنا مريض</button>`}`;
   }
@@ -1465,13 +1478,14 @@ function saveDay(){
   const wP=winV2()&&!flow.wakeNow&&!flow.sadj;
   const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
+  if(flow.schoolDay&&flow.school===false&&absF()){rec.abs={ch:flow.absCh===true};if(flow.absCh===true)rec.school=true}
   if(flow.sadj){rec.sadj={free:!!flow.sadj.free,reason:flow.sadj.reason};if(data.sadj)data.sadj.rec=data.day}
   else if(srOn()&&wP){rec.rules={};SR.forEach(x=>rec.rules[x[0]]=!!flow[x[0]])}
   if(ldOn()&&flow.ldw!=null)rec.ld={tech:techOf(prevKey(flow.date||dkey(new Date()))),wrote:flow.ldw,did:flow.ldd};
   if(flow.neutral)rec.neutral=flow.neutral;
   if(maintList().length){const mr={done:[],over:[],snz:[]};
     maintList().forEach(x=>{const v=mDue(x)?flow.m[x.id]:null;
-      if(v==='done'){x.last=data.day;mr.done.push(x.n)}
+      if(v==='done'){mDoneSet(x);mr.done.push(x.n)}
       else if(v==='snooze'){x.snCycle=x.last;x.snUntil=data.day+3;mr.snz.push({n:x.n,r:flow.msr[x.id]||''})}
       else if(!flow.neutral&&mOver(x))mr.over.push(x.n)});
     rec.maint=mr}
@@ -1735,7 +1749,7 @@ function genLadder(start,pct,n){
 const schoolPct=sd=>sd&&data.base.school&&data.base.school.on?data.base.school.pct:100;
 const lvVal=(p,i,sd)=>p.lv.txt?p.lv.vals[i]:Math.max(1,Math.round(p.lv.vals[i]*schoolPct(sd)/100));
 const lvBadge=p=>isLv(p)?`<span class="lvb">مستوى ${p.lv.cur+1}<small> من ${p.lv.vals.length}</small></span>`:'';
-function prioList(sys,today){const sd=today?schoolDayToday():false,off=today&&!sd;
+function prioList(sys,today){const sd=today?schoolDayToday()&&!absToday():false,off=today&&!sd;
   return `<div class="plist">${sys.prios.map(p=>{const o=off&&p.off;return `<div class="pli"><div class="ptop"><b class="pname">${esc(p.n)}</b>${lvBadge(p)}</div>
   <div class="ptask"><span>${today?(o?'المطلوب اليوم (إجازة)':sd&&isLv(p)&&schoolPct(true)<100?'المطلوب اليوم (يوم دراسة)':'المطلوب اليوم'):'المطلوب'}</span><b>${esc(o?p.off:lvMin(p,sd))}</b></div>${data.noIdeal?'':`<div class="muted" style="font-size:12px">المثالي: ${esc(lvIdeal(p,sd))}</div>`}</div>`}).join('')}</div>`}
 function homeBtns(){return `<div class="row hbtn" style="margin-bottom:12px"><button class="btn ghost" data-a="go" data-v="dreams">🌙 اكتب حلمك</button>${srOn()&&!(data.bt&&!data.bt.done&&data.bt.end>Date.now())?'<button class="btn ghost" data-a="btgo">📵 جوال الفراش (15د)</button>':''}</div>`}
@@ -1990,6 +2004,44 @@ function btTick(){const B=data.bt,bar=document.getElementById('btBar'),ov=docume
     document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}o.querySelector('#btOk').onclick=()=>{data.bt.done=true;data.bt.ok=Date.now();save();o.remove()}}}
 setInterval(btTick,1000);
 
+
+/* ===== الغياب المعلن (أسبوع ميت) ===== */
+const absF=()=>!!(flow&&data.abs&&data.abs.date===(flow.date||dkey(new Date())));
+const absToday=()=>!!(data.abs&&data.abs.date===dkey(new Date()));
+function absTarget(){if(!schoolOn())return null;const n=new Date(),h=n.getHours(),d=new Date(n);
+  if(h>=17)d.setDate(d.getDate()+1);else if(h>=4)return null;
+  return data.base.school.days.includes(d.getDay())?{k:dkey(d),wd:d.getDay()}:null}
+function absCard(){if(!schoolOn())return '';
+  if(absToday())return `<div class="card" style="border-color:var(--sand)"><b>اليوم غياب معلن (أسبوع ميت)</b><div class="muted">ما يكسر يومك بشرطين: قمت في نافذة الاستيقاظ زي يوم المدرسة، وسويت التحدي الاجتماعي الخفيف.</div></div>`;
+  const T=absTarget();if(!T)return '';
+  if(data.abs&&data.abs.date===T.k)return `<div class="card" style="border-color:var(--sand)"><b>معلن: غياب ${DAYN[T.wd]} (أسبوع ميت)</b><div class="muted">نام وقم بوقت المدرسة نفسه. التحدي الاجتماعي الخفيف مطلوب بكرا.</div><button class="btn ghost" data-a="abscancel" style="margin-top:8px">ألغِ، بداوم</button></div>`;
+  return `<button class="btn ghost full" data-a="absgo" style="margin-bottom:12px">بكرا أغيب (أسبوع ميت)</button>`}
+
+/* ===== الأهل والبيت: مهام دورية وأفكار ===== */
+const HOUSE_DEF=[['كنس غرفتي',3],['مسح الأرضية',7],['الزبالة',1]];
+function house(){if(!data.house)data.house={items:HOUSE_DEF.map(([n,e])=>({id:uid(),n,every:e,last:null})),ideas:[]};return data.house}
+const dDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const hLeft=x=>x.last?x.every-dDiff(x.last,dkey(new Date())):0;
+const hSt=x=>{const l=hLeft(x);return l>1?`باقي ${l} أيام`:l===1?'بكرة':l===0?'مستحق اليوم':`متأخر ${-l} ${-l===1?'يوم':'أيام'}`};
+const houseOn=()=>!!(data.base&&data.base.prios&&data.base.prios.some(p=>/بيت|أهل|اهل/.test(p.n)))||!!data.house;
+function houseCard(){if(!houseOn())return '';const H=house(),D=H.items.filter(x=>hLeft(x)<=0),I=H.ideas.filter(x=>!x.done);
+  return `<div class="card"><div class="ptop"><b class="pname">الأهل والبيت اليوم</b><button class="btn ghost" data-a="go" data-v="house" style="flex:0 0 auto;padding:6px 12px">افتح</button></div>
+  <ol style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9">
+   <li>10 دقايق: اكتب أفكار تساعد البيت.</li>
+   <li>الدوري: ${D.length?D.map(x=>`<span style="display:inline-flex;gap:6px;align-items:center;margin:2px 6px 2px 0"><b>${esc(x.n)}</b><button class="opt" data-a="hdone" data-v="${x.id}" style="padding:4px 10px">✓</button></span>`).join(''):'<span class="muted">ما فيه شي مستحق ✓</span>'}</li>
+   <li>بعدها الأفكار: ${I.length?I.slice(0,3).map(x=>esc(x.t)).join('، ')+(I.length>3?` <span class="muted">(+${I.length-3})</span>`:''):'<span class="muted">ما فيه أفكار مكتوبة</span>'}</li></ol>
+  <div class="muted" style="font-size:12px;margin-top:6px">الوقت الزايد مسموح، بس ما يعطيك نقاط فوق المثالي.</div></div>`}
+function houseView(){const H=house();
+  return `<h2>الأهل والبيت</h2><p class="muted">الترتيب: 10 دقايق أفكار، بعدها الدوري المستحق، بعدها الأفكار. الوقت ثابت مع أولويتك، والمهام تعدّلها هنا متى ما بغيت.</p>
+  <div class="card"><b>أفكار تساعد البيت</b><div class="row" style="margin-top:8px"><input id="hit" placeholder="مثلاً: أنظف الصالة الصغيرة"><button class="btn" data-a="hiadd" style="flex:0 0 auto">ضيف</button></div>
+   ${H.ideas.filter(x=>!x.done).length?`<ul class="list">${H.ideas.filter(x=>!x.done).map(x=>`<li><span>${esc(x.t)}</span><span style="display:flex;gap:6px"><button class="btn ghost" data-a="hidone" data-v="${x.id}" style="padding:6px 12px">سويتها</button><button class="x" data-a="hidel" data-v="${x.id}" aria-label="حذف">✕</button></span></li>`).join('')}</ul>`:'<p class="muted" style="margin-bottom:0">ما فيه أفكار للحين.</p>'}
+   ${H.ideas.some(x=>x.done)?`<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">اللي سويته (${H.ideas.filter(x=>x.done).length})</summary><ul class="list">${H.ideas.filter(x=>x.done).slice(-20).reverse().map(x=>`<li><span class="muted">${esc(x.t)}</span><button class="btn ghost" data-a="hipromo" data-v="${x.id}" style="padding:6px 12px">خلها دورية</button></li>`).join('')}</ul></details>`:''}</div>
+  <div class="card"><b>المهام الدورية</b><ul class="list">${H.items.map(x=>`<li style="display:block"><div class="row" style="align-items:center"><b>${esc(x.n)}</b><span class="fb ${hLeft(x)<0?'bad':''}" style="flex:0 0 auto">${hSt(x)}</span></div>
+     <div class="row" style="align-items:center;margin-top:6px"><span class="muted" style="flex:0 0 auto">كل</span><input type="number" min="1" max="90" value="${x.every}" data-hev="${x.id}" style="max-width:80px"><span class="muted" style="flex:0 0 auto">يوم</span>
+     <button class="btn ghost" data-a="hdone" data-v="${x.id}" style="flex:0 0 auto;padding:6px 12px">سويته</button><button class="x" data-a="hdel" data-v="${x.id}" aria-label="حذف">✕</button></div></li>`).join('')||'<li class="muted">ما فيه شي.</li>'}</ul>
+   <div class="row" style="margin-top:10px"><input id="hn" placeholder="مثلاً: أنظف الصالة"><input id="he" type="number" min="1" max="90" value="7" style="max-width:80px"><button class="btn" data-a="hadd" style="flex:0 0 auto">ضيف</button></div>
+   <p class="muted" id="err"></p></div>`}
+
 /* ===== قائمة الأحلام ===== */
 let dreamEdit=null;
 const dreams=()=>data.dreams||[];
@@ -2083,14 +2135,15 @@ function readSleepWin(){const b=$('#swb').value,b2=$('#swb2').value,w=$('#sww').
   if(winLen(w,w2)<1||winLen(w,w2)>240)return 'نافذة الاستيقاظ لازم تكون بين دقيقة و4 ساعات.';
   return {sleepAt:b,bedTo:b2,wake:w,wakeTo:w2,grace:0,logWin:{from:f,to:t}}}
 /* رموز تعديل لمرة وحدة. الرموز نفسها مو مكتوبة هنا، بس بصمتها */
-const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip','d5c4ddc7d1afb790eb336ec48ed2479a45469533cfd9cd63382a7d5cc6691c12':'lucid'};
-const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق',lucid:'الحلم الواعي'};
+const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip','d5c4ddc7d1afb790eb336ec48ed2479a45469533cfd9cd63382a7d5cc6691c12':'lucid','0541b694b2d29a11e936bc721bb1da009f56ea80856461053d412068c597b3c9':'prio'};
+const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق',lucid:'الحلم الواعي',prio:'تعديل أولوية وحدة (تختارها)'};
 async function useCode(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daira:'+code.trim()));
   const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''),type=CODES[h];
   if(!type)return {err:'الرمز غلط'};data.usedCodes=data.usedCodes||[];if(data.usedCodes.includes(h))return {err:'هذا الرمز مستخدم قبل'};
   data.usedCodes.push(h);if(type==='lucid'){data.base.lucid={on:true,day:data.day};data.changes.push({day:data.day,what:'رمز: انضاف الحلم الواعي كأولوية فرعية',reason:'—'});return {type,applied:true}}
   data.grants=data.grants||{};data.grants[type]=(data.grants[type]||0)+1;
   data.changes.push({day:data.day,what:`رمز: صلاحية ${GRANT_TXT[type]} لمرة وحدة`,reason:'—'});return {type}}
+let PGI=0;
 const socialIdx=()=>data.base.prios.findIndex(p=>/اجتماع/.test(p.n));
 
 /* ===== الأشكال: 5 أشكال مختلفة، تختار واحد أو تخليها تتغير لحالها ===== */
@@ -2228,19 +2281,21 @@ const MAINT_DEF=[{n:'تروش',every:2,imp:true},{n:'حلاقة الشعر',ever
 const MPEN=3,MPEN_MAX=2;
 const maintList=()=>(data.season&&data.season.maint)||(data.base&&data.base.maint)||[];
 const mSince=x=>data.day-(x.last==null?data.day:x.last);
+const mEv=x=>x.rest>0&&(x.run||0)>0&&x.run%x.rest===0?x.every+1:x.every;
+const mDoneSet=x=>{x.run=(x.run||0)+1;x.last=data.day};
 const mSnoozed=x=>x.snUntil!=null&&x.snUntil>data.day;
-const mDue=x=>!mSnoozed(x)&&mSince(x)>=x.every;
-const mOver=x=>x.imp&&!mSnoozed(x)&&mSince(x)>x.every+1;
+const mDue=x=>!mSnoozed(x)&&mSince(x)>=mEv(x);
+const mOver=x=>x.imp&&!mSnoozed(x)&&mSince(x)>mEv(x)+1;
 const mCanSnooze=x=>x.snCycle!==x.last;
-function mStatus(x){const s=mSince(x),left=x.every-s;
+function mStatus(x){const s=mSince(x),left=mEv(x)-s;
   if(mSnoozed(x))return {cls:'',t:`مؤجل لين يوم ${x.snUntil}`};
   if(left>1)return {cls:'',t:`باقي ${left} أيام`};
   if(left===1)return {cls:'',t:'بكرة'};
   if(left===0)return {cls:'warn',t:'مستحق اليوم'};
-  return {cls:x.imp&&s>x.every+1?'bad':'warn',t:`متأخر ${-left} ${-left===1?'يوم':'أيام'}`}}
+  return {cls:x.imp&&s>mEv(x)+1?'bad':'warn',t:`متأخر ${-left} ${-left===1?'يوم':'أيام'}`}}
 function maintCard(){
   const L=maintList();if(!L.length)return '';
-  const show=L.filter(x=>mSnoozed(x)||x.every-mSince(x)<=1).sort((a,b)=>(a.every-mSince(a))-(b.every-mSince(b)));
+  const show=L.filter(x=>mSnoozed(x)||mEv(x)-mSince(x)<=1).sort((a,b)=>(mEv(a)-mSince(a))-(mEv(b)-mSince(b)));
   if(!show.length)return '';
   return `<div class="card"><b>الصيانة</b><ul class="list">${show.map(x=>{const s=mStatus(x);
     return `<li><span><b>${esc(x.n)}</b>${x.imp?' <span class="muted">· مهم</span>':''}<br><span class="fb ${s.cls==='bad'?'bad':''}" ${s.cls==='warn'?'style="color:var(--sand)"':''}>${s.t}</span></span>
@@ -2249,7 +2304,8 @@ function maintCard(){
 function maintRow(x){x=x||{n:'',every:7,imp:false};
   return `<div class="mrow"><div class="row"><input class="mn" placeholder="مثلاً: تروش" value="${esc(x.n)}"><button class="x" data-a="delm" aria-label="حذف">✕</button></div>
     <div class="row" style="align-items:center;margin-top:6px"><div><label>كل كم يوم</label><input class="me" type="number" min="1" max="90" value="${x.every}"></div>
-    <label class="chk" style="margin-top:22px"><input type="checkbox" class="mi" ${x.imp?'checked':''}> مهم (ينقص من الدرجة لو تأخر)</label></div>
+    <div><label>راحة يوم بعد كل كم مرة</label><input class="mr" type="number" min="0" max="30" value="${x.rest||0}" title="0 = بدون راحة"></div></div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" class="mi" ${x.imp?'checked':''}> مهم (ينقص من الدرجة لو تأخر)</label>
     <input type="hidden" class="mid" value="${esc(x.id||'')}"></div>`}
 function maintForm(L){
   return `<div class="card"><b>الصيانة</b><p class="muted">أشياء مو يومية بس مهمة. تطلع لك وقت ما تستحق. المهم لو تأخر بعد يوم سماح ينقص ${MPEN} من درجة اليوم (أقصى ${MPEN*MPEN_MAX})، والعادي تذكير بس.</p>
@@ -2260,9 +2316,10 @@ function readMaint(){
   const L=[...document.querySelectorAll('.mrow')].map(r=>{const n=r.querySelector('.mn').value.trim(),every=Math.round(+r.querySelector('.me').value);
     if(n&&!(every>=1&&every<=90))bad=`"${n}": المدة لازم تكون من 1 لين 90 يوم.`;
     const id=r.querySelector('.mid').value,o=old.find(x=>x.id===id)||old.find(x=>x.n===n);
-    return {id:o?o.id:uid(),n,every,imp:r.querySelector('.mi').checked,last:o?o.last:data.day,snUntil:o?o.snUntil:null,snCycle:o?o.snCycle:null}}).filter(x=>x.n);
+    const rs=r.querySelector('.mr'),rest=rs?Math.max(0,Math.min(30,Math.round(+rs.value||0))):0;
+    return {id:o?o.id:uid(),n,every,rest,run:o?o.run||0:0,imp:r.querySelector('.mi').checked,last:o?o.last:data.day,snUntil:o?o.snUntil:null,snCycle:o?o.snCycle:null}}).filter(x=>x.n);
   return bad||L}
-function maintNeglect(){const x=maintList().filter(x=>x.imp&&!mSnoozed(x)&&mSince(x)>=x.every*2).sort((a,b)=>mSince(b)/b.every-mSince(a)/a.every)[0];
+function maintNeglect(){const x=maintList().filter(x=>x.imp&&!mSnoozed(x)&&mSince(x)>=mEv(x)*2).sort((a,b)=>mSince(b)/mEv(b)-mSince(a)/mEv(a))[0];
   return x?{n:x.n,since:mSince(x),every:x.every}:null}
 /* أسئلة الصيانة داخل تسجيل اليوم */
 function maintFlowHTML(){
@@ -2649,6 +2706,25 @@ document.addEventListener('click',e=>{
     if(isG)data.grants.sleep--;
     data.changes.push({day:data.day,what:`نافذة النوم ${W.sleepAt}-${W.bedTo}، الاستيقاظ ${W.wake}-${W.wakeTo}، التسجيل ${W.logWin.from}-${W.logWin.to} (كان ${old})`,reason:why});
     edit=null;save();render()}
+  if(a==='absgo'){const T=absTarget();if(!T)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent=`متأكد؟ غياب ${DAYN[T.wd]} (اضغط مرة ثانية)`;return}data.abs={date:T.k,at:Date.now()};data.changes.push({day:data.day,what:`إعلان غياب ${DAYN[T.wd]} (أسبوع ميت)`,reason:'—'});save();render();return}
+  if(a==='abscancel'){data.abs=null;save();render();return}
+  if(a==='hdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){x.last=dkey(new Date());save();render()}return}
+  if(a==='hdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}const H=house();H.items=H.items.filter(i=>i.id!==b.dataset.v);save();render();return}
+  if(a==='hadd'){const n=($('#hn')||{}).value.trim(),e=Math.round(+($('#he')||{}).value);if(n.length<2)return err('اكتب اسم المهمة.');if(!(e>=1&&e<=90))return err('المدة من 1 لين 90 يوم.');house().items.push({id:uid(),n,every:e,last:null});save();render();return}
+  if(a==='hiadd'){const t=($('#hit')||{}).value.trim();if(t.length<2)return;house().ideas.push({id:uid(),t,at:Date.now(),done:false});save();render();setTimeout(()=>{const i=$('#hit');if(i)i.focus()},30);return}
+  if(a==='hidone'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){x.done=true;x.doneAt=Date.now();save();render()}return}
+  if(a==='hidel'){const H=house();H.ideas=H.ideas.filter(i=>i.id!==b.dataset.v);save();render();return}
+  if(a==='hipromo'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){house().items.push({id:uid(),n:x.t,every:7,last:dkey(new Date())});house().ideas=house().ideas.filter(i=>i.id!==x.id);save();render()}return}
+  if(a==='pgpick'){if(!((data.grants||{}).prio>0))return;PGI=+b.dataset.v;edit='pgrant';render();window.scrollTo(0,0);return}
+  if(a==='pgsave'){if(!((data.grants||{}).prio>0))return;const i=PGI;if(!data.base.prios[i])return;
+    const f=readForm();if(typeof f==='string')return err(f);const why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.');
+    const np=f.prios[0];if(!np)return err('الأولوية فاضية.');const op=data.base.prios[i];mergeLv([op],[np]);if(op.off&&np.off==null)np.off=op.off;data.base.prios[i]=np;
+    if(data.season){const si=data.season.prios.findIndex(p=>p.n===op.n);if(si>-1)data.season.prios[si]=JSON.parse(JSON.stringify(np))}
+    data.grants.prio--;data.changes.push({day:data.day,what:`تعديل أولوية برمز: ${op.n}`,reason:why});edit=null;save();render();return}
+  if(a==='mfix'){if(data.mfix1)return;edit='mfix';render();window.scrollTo(0,0);return}
+  if(a==='mfixsave'){if(data.mfix1)return;const M=readMaint();if(typeof M==='string')return err(M);
+    data.base.maint=M;if(data.season&&data.season.maint)data.season.maint=JSON.parse(JSON.stringify(M));data.mfix1=true;
+    data.changes.push({day:data.day,what:'تصحيح أوقات الصيانة (مرة وحدة)',reason:'—'});edit=null;save();render();return}
   if(a==='socsave'){if(!((data.grants||{}).social>0))return;const i=socialIdx();if(i<0)return;
     const f=readForm();if(typeof f==='string')return err(f);const why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.');
     const np=f.prios[0];if(!np)return err('الأولوية فاضية.');const op=data.base.prios[i];mergeLv([op],[np]);data.base.prios[i]=np;
@@ -2660,7 +2736,7 @@ document.addEventListener('click',e=>{
     data.base.maint=M;data.changes.push({day:data.day,what:'إضافة الصيانة وحد الإجازة',reason:'ميزة جديدة'});edit=null;save();render()}
   if(a==='addm'){const box=$('#maints');if(box)box.insertAdjacentHTML('beforeend',maintRow())}
   if(a==='delm'){b.closest('.mrow').remove()}
-  if(a==='mdone'){const x=maintList().find(i=>i.id===b.dataset.id);if(x){x.last=data.day;x.snUntil=null;save();render()}}
+  if(a==='mdone'){const x=maintList().find(i=>i.id===b.dataset.id);if(x){mDoneSet(x);x.snUntil=null;save();render()}}
   if(a==='mv'){document.querySelectorAll('.msr').forEach(i=>{flow.msr[i.dataset.id]=i.value.trim()});
     flow.note=($('#nt')||{}).value??flow.note;const l=$('#lt');if(l)flow.letter=l.value;
     flow.m[b.dataset.id]=b.dataset.v;render()}
@@ -2849,7 +2925,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
+const NO_DRAFT=['house','dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
@@ -2876,13 +2952,15 @@ render=function(){
   if(u&&drafts()[u.k]){view=u.view||view;if(u.edit!==undefined)edit=u.edit}})();
 
 if(lockNeeded())showLock();
+if(!data.mig_soc1&&data.base&&data.base.prios){const i=socialIdx();if(i>=0){const p=data.base.prios[i],T='طلب القيادة + تحدي اجتماعي خفيف';p.off=T;if(data.season&&data.season.prios){const sp=data.season.prios.find(q=>q.n===p.n);if(sp)sp.off=T}data.changes.push({day:data.day,what:'الاجتماعي في يوم بدون مدرسة: '+T,reason:'—'})}data.mig_soc1=true}
+document.addEventListener('change',e=>{const id=e.target&&e.target.dataset&&e.target.dataset.hev;if(!id)return;const x=house().items.find(i=>i.id===id),v=Math.round(+e.target.value);if(x&&v>=1&&v<=90){x.every=v;save();render()}});
 initPool();save();render();app.setAttribute('data-ok','1');
 cloudInit();
 MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-20b';
+(function(){const APP_V='2026-12-21a';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
