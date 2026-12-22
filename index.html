@@ -230,7 +230,7 @@ header h1{margin-inline-end:auto}
 
 
 /* ================= الشكل الجديد =================
-   IDEA: يومك حلقة 24 ساعة وشمسك بوسطها. الجرأة كلها هنا، والباقي هادي: أسطر بدل صناديق داخل صناديق */
+   IDEA: الشمس هي اللون اللي يلمع، والباقي هادي: أسطر بدل صناديق داخل صناديق */
 body{background:radial-gradient(130% 440px at 50% -60px,var(--bg2),transparent) no-repeat,var(--bg)}
 h1{font-size:17px;font-weight:600}
 h2{font-size:27px;font-weight:600;margin:6px 0 6px}
@@ -251,9 +251,6 @@ input,textarea,select{border-radius:14px;background:var(--bg);padding:12px 14px}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:.75}
 .back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-4px}
 .chip2.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
-.pill{background:var(--soft);color:var(--mute)}
-.pill.ok{background:none;color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint2)}
-.pill.bad{background:none;color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral)}
 .tabs button.on svg{color:var(--pri)}
 .tabs button.on{font-weight:500}
 .tile,.ps,.qt button{border:0}
@@ -265,27 +262,6 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.75}
 .note b{display:block;font-size:15px}
 .note.bad{background:rgba(255,110,95,.13)}.note.bad b{color:var(--coral)}
 button.note{cursor:pointer}
-/* الحلقة */
-.today{margin:0 0 18px}
-.dial{position:relative;width:min(100%,318px);margin:0 auto;aspect-ratio:1}
-.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.dl-bg,.dl-sleep,.dl-past{fill:none;stroke-linecap:round}
-.dl-bg{stroke:var(--bg3);stroke-width:5}
-.dl-sleep{stroke:var(--mute);stroke-width:5;opacity:.55}
-.dl-past{stroke:var(--pri);stroke-width:5}
-.dl-tk{stroke:var(--ink);stroke-width:2.500;stroke-linecap:round;opacity:.8}
-.dl-h{fill:var(--mute);font-size:12px;font-family:inherit}
-.dl-now{fill:var(--ink)}.dl-halo{fill:var(--pri);opacity:.35}
-.dl-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:8px}
-.dial .sunc{width:164px;height:164px;margin:-18px 0 -30px}
-html body .today .dial .dn{display:block;width:auto;aspect-ratio:auto;font-size:56px;font-weight:300;line-height:1.1;margin:0;padding:0;letter-spacing:-1px;background:none;border:0;box-shadow:none;transform:none;text-decoration:none;color:var(--ink)}
-html[data-theme=block] body .today .dial .dn{font-weight:800}
-.today .dial .sub{font-size:13px;margin-top:-2px}
-.dl-next{text-align:center;margin-top:8px;font-size:15px}
-.dl-next b{font-weight:600;font-size:18px;display:block}.dl-next span{color:var(--mute)}
-.sunl{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute);margin:16px 0 0}
-.sunl span{flex:none}.sunl i{flex:1;height:4px;border-radius:4px;background:linear-gradient(to left,#ffb547 var(--p),var(--bg3) var(--p))}
-.found{margin-top:14px;align-items:center}.fl{font-size:13px;color:var(--mute);margin-inline-end:2px}
 /* الأقسام */
 section{margin:30px 0 0}
 .bx>section:first-child,.tl-b>section:first-child{margin-top:0}.bento .std{background:none;padding:0}
@@ -973,8 +949,9 @@ function homeView(){
   const s=data.season,sys=cur();
   const last=data.log[data.day-1];
   const lastTxt=last?`${last.wakeP&&last.bed?'<span class="pill">النوم ⏳</span>':`<span class="pill ${last.sleep?'ok':'bad'}">النوم ${last.sleep?'✓':'✗'}</span>`}<span class="pill ${last.teeth?'ok':'bad'}">الأسنان ${last.teeth?'✓':'✗'}</span>${last.schoolDay?`<span class="pill ${last.school?'ok':'bad'}">المدرسة ${last.school?'✓':'✗'}</span>`:''}`:'';
-  const top=`<div class="today">${dialCard({n:s?seasonDay():data.day,sub:s?`من ${s.len}، موسم ${esc(s.name)}`:'يوم في الدائرة'})}
-    ${lastTxt?`<div class="found"><span class="fl">أمس</span>${lastTxt}</div>`:''}</div>
+  const top=`<div class="today"><div class="mode">${s?`موسم ${esc(s.name)}`:'النظام الأساسي'}</div>
+    <div class="dn">${s?seasonDay():data.day}</div><div class="sub">${s?`من ${s.len} يوم`:'يوم'}</div>
+    ${lastTxt?`<div class="found">${lastTxt}</div>`:''}</div>
     ${s?`<div class="track"><i style="width:${Math.min(100,(seasonDay()-1)/s.len*100).toFixed(1)}%"></i></div>`:''}`;
   const D14=Array.from({length:show14?14:7},(_,i)=>data.day-1-i).filter(d=>d>=1);
   const R14=D14.map(d=>data.log[d]).filter(Boolean);
@@ -1002,7 +979,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:recCard()+wakeCard()+sadjCard()+absCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled>${L.msg}</button>`})(),
+    start:sunCard()+recCard()+wakeCard()+sadjCard()+absCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled>${L.msg}</button>`})(),
     today:todayCard(),std:stdHome(),tools:toolsCard(),
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
@@ -2193,31 +2170,6 @@ function houseView(){const H=house(),I=H.ideas.filter(x=>!x.done),D=H.ideas.filt
 const IC={up:'<path d="M12 20V5"/><path d="M6 11l6-6 6 6"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M4 4l16 16"/>',pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',bed:'<path d="M3 18V7"/><path d="M3 14h18v4"/><path d="M21 14v-1a4 4 0 0 0-4-4h-6v5"/><circle cx="7" cy="11" r="1.6"/>',away:'<path d="M14 4h5v16h-5"/><path d="M4 12h10"/><path d="M8 8l-4 4 4 4"/>',talk:'<path d="M4 5h16v11H9l-5 4z"/>',play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.500"/>',gear:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3"/>',home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',shield:'<path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6z"/>',redo:'<path d="M4 12a8 8 0 1 0 2.500-5.800"/><path d="M4 4v4.500h4.500"/>',bulb:'<path d="M9 18h6M10 21h4"/><path d="M8.500 15A6 6 0 1 1 15.500 15v1h-7z"/>',cloud:'<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.500a4.300 4.300 0 0 1-.5 8.500z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',brush:'<path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.300-2.500-.8-1.200 0-2.500 1.700-2.500h2a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.500" r="1"/><circle cx="16" cy="11" r="1"/>',sound:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>',box:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3 3 7 3s7-1.300 7-3V6"/><path d="M5 12c0 1.700 3 3 7 3s7-1.300 7-3"/>'};
 const ic=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
-/* الحلقة: 24 ساعة، الظهر فوق ونص الليل تحت، والعقارب مع الساعة */
-const DL={c:170,r:140};
-const dlP=(m,r)=>{const a=(m-720)/1440*Math.PI*2;return [DL.c+Math.sin(a)*r,DL.c-Math.cos(a)*r].map(v=>+v.toFixed(1))};
-const dlArc=(a,b,r)=>{const L=((b-a)%1440+1440)%1440,[x1,y1]=dlP(a,r),[x2,y2]=dlP(b,r);return `M${x1} ${y1}A${r} ${r} 0 ${L>720?1:0} 1 ${x2} ${y2}`};
-const nowM=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
-const ahead=(a,b)=>((b-a)%1440+1440)%1440;
-function dayEv(){const b=data.base,S=sadjNow(),E=[];
-  if(b.wake)E.push([tmin(b.wake),'الاستيقاظ',1]);
-  if(srOn()){E.push([960,'آخر وقت للكافيين']);if(!S)E.push([1260,'الجوال على الشاحن'],[1320,'جهّز الفراش'])}
-  if(S){const d=new Date(S.target);E.push([d.getHours()*60+d.getMinutes(),'النوم (خطة الليلة)',1])}else E.push([tmin(b.bedTo||b.sleepAt||'23:00'),'آخر وقت للنوم',1]);
-  return E}
-const inTxt=m=>{const h=Math.floor(m/60),r=m%60;return m<1?'الحين':'بعد '+[h?(h===1?'ساعة':h===2?'ساعتين':h+(h<11?' ساعات':' ساعة')):'',r?r+' دقيقة':''].filter(Boolean).join(' و')};
-function dialNow(){const m=nowM(),E=dayEv(),wk=(E.find(e=>e[1]==='الاستيقاظ')||[360])[0],bd=E[E.length-1][0],awake=ahead(wk,m)<ahead(wk,bd),[x,y]=dlP(m,DL.r);
-  const nx=E.slice().sort((a,b)=>ahead(m,a[0])-ahead(m,b[0]))[0];
-  return {svg:`${awake&&ahead(wk,m)>3?`<path class="dl-past" d="${dlArc(wk,m,DL.r)}"/>`:''}<circle class="dl-halo" cx="${x}" cy="${y}" r="15"/><circle class="dl-now" cx="${x}" cy="${y}" r="7.500"/>`,
-    txt:`<b>${nx[1]}</b><span>${t12(tstr(nx[0]))}، ${inTxt(ahead(m,nx[0]))}</span>`}}
-function dialCard(o){const S=sunStats(),E=dayEv(),wk=(E.find(e=>e[1]==='الاستيقاظ')||[360])[0],bd=E[E.length-1][0],N=dialNow();
-  const tk=E.filter(e=>!e[2]).map(e=>{const [a,b]=dlP(e[0],DL.r-7),[c,d]=dlP(e[0],DL.r+7);return `<path class="dl-tk" d="M${a} ${b}L${c} ${d}"/>`}).join('');
-  const hr=[[720,'12م'],[1080,'6م'],[0,'12ص'],[360,'6ص']].map(([m,t])=>{const [x,y]=dlP(m,DL.r-24);return `<text class="dl-h" x="${x}" y="${y+4}" text-anchor="middle">${t}</text>`}).join('');
-  return `<div class="dial"><svg viewBox="0 0 340 340" role="img" aria-label="حلقة اليوم"><circle class="dl-bg" cx="${DL.c}" cy="${DL.c}" r="${DL.r}"/><path class="dl-sleep" d="${dlArc(bd,wk,DL.r)}"/>${tk}${hr}<g id="dlNow">${N.svg}</g></svg>
-    <div class="dl-in"><div class="sunc" id="sunC"></div><div class="dn">${o.n}</div><div class="sub">${o.sub}</div></div></div>
-  <div class="dl-next" id="dlNext">${N.txt}</div>
-  <div class="sunl"><span>${SUN_N[S.lv]}</span><i style="--p:${Math.round(S.prog*100)}%"></i><span>${S.next?`باقي ${S.next} يوم ناجح`:'كاملة'}</span></div>`}
-setInterval(()=>{const g=document.getElementById('dlNow'),t=document.getElementById('dlNext');if(!g||!t||!data.base)return;const N=dialNow();g.innerHTML=N.svg;t.innerHTML=N.txt},20000);
-
 /* قائمة اليوم: كل أولوية سطر، والمستوى حلقة صغيرة */
 const lvRing=p=>{const on=isLv(p),n=on?p.lv.vals.length:1,k=on?p.lv.cur+1:0,C=2*Math.PI*17;return `<span class="lr"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/>${on?`<circle class="f" cx="20" cy="20" r="17" stroke-dasharray="${(C*k/n).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 20 20)"/>`:''}</svg>${on?`<b>${k}</b>`:'<i></i>'}</span>`};
 function todayCard(){const s=cur();if(!s||!s.prios||!s.prios.length)return '';const sd=schoolDayToday()&&!absToday(),off=!sd,H=houseOn()?house():null,hp=H?hPrio():null;
@@ -3259,7 +3211,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-22a';
+(function(){const APP_V='2026-12-22b';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
