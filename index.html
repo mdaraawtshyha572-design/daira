@@ -317,6 +317,9 @@ html:not([data-theme]) .golist .go:last-child{box-shadow:none}
 .hl2 li{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line)}.hl2 li:first-child{border-top:0}
 .hl2 .hn{flex:1}.hl2 .hn b{display:block;font-weight:500;line-height:1.4}.fb.due{color:var(--sand)}
 .hl2 .ck.solo{padding:4px 2px}
+.ck.done i{background:var(--mint);border-color:var(--mint)}
+.hno{width:28px;text-align:center;color:var(--mute);font-weight:600;flex:none}
+.mv{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:grid;place-items:center;flex:none;cursor:pointer}.mv:disabled{opacity:.3}.mv.dn2 .ic{transform:rotate(180deg)}
 .ev{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;flex:none}.ev input{width:50px;padding:8px 4px;text-align:center}
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow input{flex:1}.addrow input[type=number]{flex:0 0 58px;padding-inline:6px;text-align:center}.addrow .btn{flex:none}
 .rule{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
@@ -2158,17 +2161,25 @@ function absCard(){if(!schoolOn())return '';
 const HOUSE_DEF=[['كنس غرفتي',3],['مسح الأرضية',7],['الزبالة',1]];
 function house(){if(!data.house)data.house={items:HOUSE_DEF.map(([n,e])=>({id:uid(),n,every:e,last:null})),ideas:[]};return data.house}
 const dDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
-const hLeft=x=>x.last?x.every-dDiff(x.last,dkey(new Date())):0;
+/* يوم البيت يبدأ 4 الفجر: اللي تسويه بعد نص الليل ينحسب لليوم اللي قبله */
+const hDay=()=>dkey(new Date(Date.now()-4*3600000));
+const hLeft=x=>x.last?Math.min(x.every,x.every-dDiff(x.last,hDay())):0;
+const hTick=x=>{if(x.last===hDay()){x.last=x.prev||null;delete x.prev}else{x.prev=x.last;x.last=hDay()}};
+let hOrd='',hSeen=hDay();
+const hFresh=()=>{if(hDay()===hSeen)return;hSeen=hDay();if(data.hsess){data.hsess.skipT=[];data.hsess.skipI=[];save()}if(!flow&&['home','house','hsess'].includes(view)&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))render()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)hFresh()});setInterval(hFresh,30000);
+const hHead=(k,t,n)=>`<div class="sech" style="margin:0;align-items:center"><b>${t}</b>${n>1?`<button class="lnk" data-a="hord" data-v="${k}">${hOrd===k?'تم':'رتّب'}</button>`:''}</div>`;
+const hOrdList=(k,L,f)=>`<p class="muted" style="margin:4px 0 0">الأهم فوق. الجلسة تطلعها لك بهذا الترتيب.</p><ul class="hl2">${L.map((x,i)=>`<li><span class="hno">${i+1}</span><span class="hn"><b>${esc(f(x))}</b></span><button class="mv" data-a="hmove" data-k="${k}" data-v="${x.id}" data-d="-1" ${i?'':'disabled'} aria-label="ارفعها">${ic('up')}</button><button class="mv dn2" data-a="hmove" data-k="${k}" data-v="${x.id}" data-d="1" ${i<L.length-1?'':'disabled'} aria-label="نزّلها">${ic('up')}</button></li>`).join('')}</ul>`;
 const hSt=x=>{const l=hLeft(x);return l>1?`باقي ${l} أيام`:l===1?'بكرة':l===0?'مستحق اليوم':`متأخر ${-l} ${-l===1?'يوم':'أيام'}`};
 const houseOn=()=>!!(data.base&&data.base.prios&&data.base.prios.some(p=>/بيت|أهل|اهل/.test(p.n)))||!!data.house;
 function houseView(){const H=house(),I=H.ideas.filter(x=>!x.done),D=H.ideas.filter(x=>x.done);
   return `<h2>الأهل والبيت</h2><p class="muted">10 دقايق أفكار، بعدها الدوري المستحق، بعدها الأفكار.</p>
   <button class="btn full big" data-a="hsgo">${ic('play')}ابدأ الجلسة</button>
-  <div class="card"><b>المهام الدورية</b><ul class="hl2">${H.items.map(x=>`<li><button class="ck solo" data-a="hdone" data-v="${x.id}" aria-label="سويته"><i></i></button><span class="hn"><b>${esc(x.n)}</b><span class="fb ${hLeft(x)<0?'bad':hLeft(x)===0?'due':''}">${hSt(x)}</span></span><label class="ev">كل<input type="number" inputmode="numeric" min="1" max="90" value="${x.every}" data-hev="${x.id}">يوم</label><button class="x" data-a="hdel" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')||'<li class="muted">ما فيه مهام. ضيف أول وحدة تحت.</li>'}</ul>
+  <div class="card">${hHead('items','المهام الدورية',H.items.length)}${hOrd==='items'?hOrdList('items',H.items,x=>x.n):`<ul class="hl2">${H.items.map(x=>`<li><button class="ck solo ${x.last===hDay()?'done':''}" data-a="hdone" data-v="${x.id}" aria-label="سويته"><i></i></button><span class="hn"><b>${esc(x.n)}</b><span class="fb ${hLeft(x)<0?'bad':hLeft(x)===0?'due':''}">${hSt(x)}</span></span><label class="ev">كل<input type="number" inputmode="numeric" min="1" max="90" value="${x.every}" data-hev="${x.id}">يوم</label><button class="x" data-a="hdel" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')||'<li class="muted">ما فيه مهام. ضيف أول وحدة تحت.</li>'}</ul>`}
    <div class="addrow"><input id="hn" placeholder="مثلاً: أنظف الصالة"><input id="he" type="number" inputmode="numeric" min="1" max="90" value="7" aria-label="كل كم يوم"><button class="btn ghost" data-a="hadd">ضيف</button></div>
    <p class="muted" id="err"></p></div>
-  <div class="card"><b>أفكار تساعد البيت</b>
-   ${I.length?`<ul class="hl2">${I.map(x=>`<li><button class="ck solo" data-a="hidone" data-v="${x.id}" aria-label="سويتها"><i></i></button><span class="hn"><b>${esc(x.t)}</b></span><button class="x" data-a="hidel" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')}</ul>`:'<p class="muted">فاضية. اكتب 3 أفكار جاهزة تلقاها وقت الحاجة.</p>'}
+  <div class="card">${hHead('ideas','أفكار تساعد البيت',I.length)}
+   ${hOrd==='ideas'?hOrdList('ideas',I,x=>x.t):I.length?`<ul class="hl2">${I.map(x=>`<li><button class="ck solo" data-a="hidone" data-v="${x.id}" aria-label="سويتها"><i></i></button><span class="hn"><b>${esc(x.t)}</b></span><button class="x" data-a="hidel" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')}</ul>`:'<p class="muted">فاضية. اكتب 3 أفكار جاهزة تلقاها وقت الحاجة.</p>'}
    <div class="addrow"><input id="hit" placeholder="مثلاً: أرتب الدولاب"><button class="btn ghost" data-a="hiadd">ضيف</button></div>
    ${D.length?`<details style="margin-top:12px"><summary class="muted">اللي سويته (${D.length})</summary><ul class="list">${D.slice(-20).reverse().map(x=>`<li><span class="muted">${esc(x.t)}</span><button class="btn ghost sm" data-a="hipromo" data-v="${x.id}">خلها دورية</button></li>`).join('')}</ul></details>`:''}</div>`}
 
@@ -2263,7 +2274,7 @@ function hsView(){const S=data.hsess;if(!S)return houseView();
   let body='';
   if(S.phase==='ideas'){const L=H.ideas.filter(x=>!x.done);
     body=`<div class="card"><b>اكتب أفكار تساعد البيت</b><div class="muted" id="hsIR"></div>${hsAddBox()}
-      ${L.length?`<ul class="list">${L.slice().reverse().map(x=>`<li><span>${esc(x.t)}</span></li>`).join('')}</ul>`:''}
+      ${L.length?`<ul class="list">${L.map(x=>`<li><span>${esc(x.t)}</span></li>`).join('')}</ul>`:''}
       <button class="btn soft full" data-a="hsph" data-v="tasks" style="margin-top:12px">روح للدوري</button></div>`}
   else if(S.phase==='tasks'){const T=hsCurT(),left=H.items.filter(x=>hLeft(x)<=0&&!S.skipT.includes(x.id)).length;
     body=(T?one(`المهمة الحالية${left>1?`، وباقي ${left-1} بعدها`:''}`,T.n,hSt(T),'hstdone','hstskip','بعدين',T.id)
@@ -2956,7 +2967,7 @@ document.addEventListener('click',e=>{
   if(a==='hsresume'){const S=data.hsess;if(S&&!S.run){S.run=Date.now();save();render()}return}
   if(a==='hsph'){const S=data.hsess;if(S){S.phase=b.dataset.v;if(S.phase==='ideas')S.ideasStartEl=hsEl();save();render();window.scrollTo(0,0)}return}
   if(a==='hsadd'){const i=$('#hsi'),t=i?i.value.trim():'';if(t.length<2)return;house().ideas.push({id:uid(),t,at:Date.now(),done:false});save();render();setTimeout(()=>{const j=$('#hsi');if(j)j.focus()},30);return}
-  if(a==='hstdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){x.last=dkey(new Date());save();render()}return}
+  if(a==='hstdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){x.prev=x.last;x.last=hDay();save();render()}return}
   if(a==='hstskip'){const S=data.hsess;if(S){S.skipT.push(b.dataset.v);save();render()}return}
   if(a==='hsidone'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){x.done=true;x.doneAt=Date.now();save();render()}return}
   if(a==='hsiskip'){const S=data.hsess;if(S){S.skipI.push(b.dataset.v);save();render()}return}
@@ -2964,13 +2975,15 @@ document.addEventListener('click',e=>{
   if(a==='hsend'){const S=data.hsess;if(!S)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}
     const m=Math.round(hsEl()/60000),k=dkey(new Date());(data.hsLog=data.hsLog||{})[k]=((data.hsLog||{})[k]||0)+m;data.hsess=null;view='house';save();render();
     setTimeout(()=>{const e=$('#err');if(e)e.textContent=`خلصت الجلسة: ${m} دقيقة${data.hsLog[k]>m?` (اليوم كله ${data.hsLog[k]} دقيقة)`:''}.`},30);return}
-  if(a==='hdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){x.last=dkey(new Date());save();render()}return}
+  if(a==='hdone'){const x=house().items.find(i=>i.id===b.dataset.v);if(x){hTick(x);save();render()}return}
+  if(a==='hord'){hOrd=hOrd===b.dataset.v?'':b.dataset.v;render();return}
+  if(a==='hmove'){const k=b.dataset.k,A=house()[k],V=k==='ideas'?A.filter(x=>!x.done):A,i=V.findIndex(x=>x.id===b.dataset.v),o=V[i+ +b.dataset.d];if(i<0||!o)return;const p=A.indexOf(V[i]),q=A.indexOf(o);[A[p],A[q]]=[A[q],A[p]];save();render();return}
   if(a==='hdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}const H=house();H.items=H.items.filter(i=>i.id!==b.dataset.v);save();render();return}
   if(a==='hadd'){const n=($('#hn')||{}).value.trim(),e=Math.round(+($('#he')||{}).value);if(n.length<2)return err('اكتب اسم المهمة.');if(!(e>=1&&e<=90))return err('المدة من 1 لين 90 يوم.');house().items.push({id:uid(),n,every:e,last:null});save();render();return}
   if(a==='hiadd'){const t=($('#hit')||{}).value.trim();if(t.length<2)return;house().ideas.push({id:uid(),t,at:Date.now(),done:false});save();render();setTimeout(()=>{const i=$('#hit');if(i)i.focus()},30);return}
   if(a==='hidone'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){x.done=true;x.doneAt=Date.now();save();render()}return}
   if(a==='hidel'){const H=house();H.ideas=H.ideas.filter(i=>i.id!==b.dataset.v);save();render();return}
-  if(a==='hipromo'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){house().items.push({id:uid(),n:x.t,every:7,last:dkey(new Date())});house().ideas=house().ideas.filter(i=>i.id!==x.id);save();render()}return}
+  if(a==='hipromo'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){house().items.push({id:uid(),n:x.t,every:7,last:hDay()});house().ideas=house().ideas.filter(i=>i.id!==x.id);save();render()}return}
   if(a==='sgpick'){if(!((data.grants||{}).sac>0))return;SGI=b.dataset.v;edit='sgrant';render();window.scrollTo(0,0);return}
   if(a==='sgsave'){if(!((data.grants||{}).sac>0))return;const x=activeSacs().find(z=>z.id===SGI);if(!x)return;
     const n=$('#sgn').value.trim(),why=$('#why').value.trim();if(n.length<2)return err('اكتب اسم التضحية.');if(why.length<10)return err('اكتب وش تغيّر وليش.');
@@ -3222,7 +3235,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-22c';
+(function(){const APP_V='2026-12-22d';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
