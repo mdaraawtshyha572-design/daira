@@ -1097,6 +1097,11 @@ function systemView(){
   if(edit==='swsetup'||edit==='swgrant')return sleepWinForm(b,'النوم وتسجيل اليوم',edit==='swsetup'?'إعداد لمرة وحدة. بعدها ينقفل، وما يتعدّل إلا برمز.':'تعديل برمز: بعد ما تحفظ، الصلاحية تخلص.')+`
     ${edit==='swgrant'?`<label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>`:''}
     <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="swsave">احفظ</button></div><p class="muted" id="err"></p>`;
+  if(edit==='sgrant'){const x=activeSacs().find(z=>z.id===SGI);if(!x)return `<button class="btn ghost" data-a="editcancel">رجوع</button>`;
+    return `<h2>تعديل ${esc(x.n)}</h2><p class="muted">تعديل برمز لهذي التضحية بس. سلسلتك تبقى مثل ما هي، وبعد ما تحفظ تخلص الصلاحية.</p>
+    <div class="card"><label for="sgn">التضحية بالضبط</label><input id="sgn" value="${esc(x.n)}"><label for="sgw">ليش تركتها؟</label><textarea id="sgw">${esc(x.why||'')}</textarea><label for="sgp">خطتك لو جتك الرغبة</label><textarea id="sgp">${esc(x.plan||'')}</textarea></div>
+    <label for="why">وش تغيّر وليش؟</label><textarea id="why"></textarea>
+    <div class="row"><button class="btn ghost" data-a="editcancel">إلغاء</button><button class="btn" data-a="sgsave">احفظ</button></div><p class="muted" id="err"></p>`}
   if(edit==='pgrant'){const i=PGI;if(!b.prios[i])return `<button class="btn ghost" data-a="editcancel">رجوع</button>`;
     return `<h2>تعديل ${esc(b.prios[i].n)}</h2><p class="muted">تعديل برمز لهذي الأولوية بس. بعد ما تحفظ، الصلاحية تخلص.</p>
     <div class="only1">${sysForm({goals:b.goals,prios:[b.prios[i]],rules:b.rules},'base')}</div>
@@ -1127,6 +1132,7 @@ function systemView(){
   <div class="card"><b>رمز تعديل</b><p class="muted">بعض الأشياء مقفولة عشان النظام ما يخرب. الرمز يعطيك تعديل واحد بس، ويخلص بعدها.</p>
     ${(data.grants||{}).social>0?`<button class="btn full" data-a="socgrant" style="margin-bottom:10px">عدّل الاجتماعي (رمز، مرة وحدة)</button>`:''}
     ${(data.grants||{}).prio>0?`<div class="muted" style="margin-bottom:6px">اختر الأولوية اللي تبي تعدّلها (مرة وحدة):</div>${b.prios.map((p,i)=>`<button class="btn full" data-a="pgpick" data-v="${i}" style="margin-bottom:8px">عدّل ${esc(p.n)}</button>`).join('')}`:''}
+    ${(data.grants||{}).sac>0?`<div class="muted" style="margin-bottom:6px">اختر التضحية اللي تبي تعدّلها (مرة وحدة):</div>${activeSacs().map(x=>`<button class="btn full" data-a="sgpick" data-v="${esc(x.id)}" style="margin-bottom:8px">عدّل ${esc(x.n)}</button>`).join('')||'<p class="muted">ما عندك تضحيات للحين.</p>'}`:''}
     <div class="row"><input id="gcode" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز"><button class="btn ghost" data-a="gcode" style="flex:0 0 auto">استخدم</button></div>
     <p class="muted" id="gmsg" style="margin-bottom:0"></p></div>
   <div class="card"><div class="row" style="align-items:center"><b>الأهداف والأولويات</b><span class="lock" style="text-align:left">${pl?`🔒 يفتح بعد ${pl} يوم`:'متاح للتعديل'}</span></div>
@@ -2360,15 +2366,15 @@ function readSleepWin(){const b=$('#swb').value,b2=$('#swb2').value,w=$('#sww').
   if(winLen(w,w2)<1||winLen(w,w2)>240)return 'نافذة الاستيقاظ لازم تكون بين دقيقة و4 ساعات.';
   return {sleepAt:b,bedTo:b2,wake:w,wakeTo:w2,grace:0,logWin:{from:f,to:t}}}
 /* رموز تعديل لمرة وحدة. الرموز نفسها مو مكتوبة هنا، بس بصمتها */
-const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip','d5c4ddc7d1afb790eb336ec48ed2479a45469533cfd9cd63382a7d5cc6691c12':'lucid','0541b694b2d29a11e936bc721bb1da009f56ea80856461053d412068c597b3c9':'prio'};
-const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق',lucid:'الحلم الواعي',prio:'تعديل أولوية وحدة (تختارها)'};
+const CODES={'9beb3793e694a8bc69fdb80ffceb9bafc1a964353b69f11b8bd286a2b85cb2b3':'sleep','df8ac6f095777989d278dee01dee1e037fa8240f0e86049d6618f0ce4badedee':'social','439c62f4d5d9884d30976ce0ca6b445cf84305c8afadaf39717ff53e4080a97e':'recskip','bdb4df05c71ccf3c5ac50c97d3d820e652644ddddc6da88cc10ecad391416b8d':'recskip','d5c4ddc7d1afb790eb336ec48ed2479a45469533cfd9cd63382a7d5cc6691c12':'lucid','0541b694b2d29a11e936bc721bb1da009f56ea80856461053d412068c597b3c9':'prio','9589e53db4b64e5c5ade6fd26549c3b5bb3b7476cf0007690554ace47c706e96':'sac'};
+const GRANT_TXT={sleep:'تعديل نافذة النوم ووقت التسجيل',social:'تعديل الاجتماعي',recskip:'تخطي ريكفري معلّق',lucid:'الحلم الواعي',prio:'تعديل أولوية وحدة (تختارها)',sac:'تعديل تضحية وحدة (تختارها)'};
 async function useCode(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('daira:'+code.trim()));
   const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''),type=CODES[h];
   if(!type)return {err:'الرمز غلط'};data.usedCodes=data.usedCodes||[];if(data.usedCodes.includes(h))return {err:'هذا الرمز مستخدم قبل'};
   data.usedCodes.push(h);if(type==='lucid'){data.base.lucid={on:true,day:data.day};data.changes.push({day:data.day,what:'رمز: انضاف الحلم الواعي كأولوية فرعية',reason:'—'});return {type,applied:true}}
   data.grants=data.grants||{};data.grants[type]=(data.grants[type]||0)+1;
   data.changes.push({day:data.day,what:`رمز: صلاحية ${GRANT_TXT[type]} لمرة وحدة`,reason:'—'});return {type}}
-let PGI=0;
+let PGI=0,SGI='';
 const socialIdx=()=>data.base.prios.findIndex(p=>/اجتماع/.test(p.n));
 
 /* ===== الأشكال: 5 أشكال مختلفة، تختار واحد أو تخليها تتغير لحالها ===== */
@@ -2965,6 +2971,11 @@ document.addEventListener('click',e=>{
   if(a==='hidone'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){x.done=true;x.doneAt=Date.now();save();render()}return}
   if(a==='hidel'){const H=house();H.ideas=H.ideas.filter(i=>i.id!==b.dataset.v);save();render();return}
   if(a==='hipromo'){const x=house().ideas.find(i=>i.id===b.dataset.v);if(x){house().items.push({id:uid(),n:x.t,every:7,last:dkey(new Date())});house().ideas=house().ideas.filter(i=>i.id!==x.id);save();render()}return}
+  if(a==='sgpick'){if(!((data.grants||{}).sac>0))return;SGI=b.dataset.v;edit='sgrant';render();window.scrollTo(0,0);return}
+  if(a==='sgsave'){if(!((data.grants||{}).sac>0))return;const x=activeSacs().find(z=>z.id===SGI);if(!x)return;
+    const n=$('#sgn').value.trim(),why=$('#why').value.trim();if(n.length<2)return err('اكتب اسم التضحية.');if(why.length<10)return err('اكتب وش تغيّر وليش.');
+    const o=x.n;x.n=n;x.why=$('#sgw').value.trim();x.plan=$('#sgp').value.trim();recPend().forEach(p=>{if(p.R.type==='sac')p.R.steps.forEach(st=>{if(st.name===o)st.name=n;(st.items||[]).forEach(i=>{if(i.n===o)i.n=n})})});
+    data.grants.sac--;data.changes.push({day:data.day,what:`تعديل تضحية برمز: ${o}${o!==n?' ← '+n:''}`,reason:why});edit=null;save();render();return}
   if(a==='pgpick'){if(!((data.grants||{}).prio>0))return;PGI=+b.dataset.v;edit='pgrant';render();window.scrollTo(0,0);return}
   if(a==='pgsave'){if(!((data.grants||{}).prio>0))return;const i=PGI;if(!data.base.prios[i])return;
     const f=readForm();if(typeof f==='string')return err(f);const why=$('#why').value.trim();if(why.length<10)return err('اكتب وش تغيّر وليش.');
@@ -3211,7 +3222,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-22b';
+(function(){const APP_V='2026-12-22c';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
