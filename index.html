@@ -317,6 +317,11 @@ html:not([data-theme]) .golist .go:last-child{box-shadow:none}
 .hl2 li{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line)}.hl2 li:first-child{border-top:0}
 .hl2 .hn{flex:1}.hl2 .hn b{display:block;font-weight:500;line-height:1.4}.fb.due{color:var(--sand)}
 .hl2 .ck.solo{padding:4px 2px}
+.gr-t{font-size:22px;font-weight:600;line-height:1.5;margin:2px 0 6px}.gr-t b{color:var(--mint)}
+.gr{padding:14px 0;border-top:1px solid var(--line)}.gr-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gr-b{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.gr-n>b{font-size:34px;font-weight:500;font-variant-numeric:tabular-nums}.gr-n>.muted:first-child{display:block;font-size:13px}
+.lad{display:flex;align-items:flex-end;gap:4px;height:46px}.lad i{width:11px;border-radius:3px;background:var(--bg3)}.lad i.d{background:var(--mint2)}.lad i.c{background:var(--mint)}
+.wkb{display:flex;align-items:flex-end;gap:5px}.wkb div{flex:1;max-width:44px;text-align:center;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}.wkb i{display:block;border-radius:4px 4px 0 0;background:var(--mint2);margin-top:4px}.wkb .c i{background:var(--mint)}.wkb .c{color:var(--ink)}b.up{color:var(--mint)}
 .ck.done i{background:var(--mint);border-color:var(--mint)}
 .hno{width:28px;text-align:center;color:var(--mute);font-weight:600;flex:none}
 .mv{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:grid;place-items:center;flex:none;cursor:pointer}.mv:disabled{opacity:.3}.mv.dn2 .ic{transform:rotate(180deg)}
@@ -1614,7 +1619,7 @@ function saveDay(){
     if(flow.trend){const T=buildTrendRecovery();T.kind=flow.trend.kind;pend.push(T)}}
   Object.entries(flow.wc||{}).forEach(([d,v])=>wakeSet(+d,v,(data.log[d]||{}).rules?(flow.wc3||{})[d]:null));data.wakeMiss=false;
   const wP=winV2()&&!flow.wakeNow&&!flow.sadj;
-  const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;
+  const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;rec.mn=cur().prios.map((p,i)=>gMul(p)?gVal(p,p.lv.cur,flow.p[i],flow.schoolDay):0);
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
   {const M=activeSacs().filter(x=>sacMulti(x.id)).map(x=>x.id);if(M.length)rec.sacM=M}
   if(stdOn()&&flow.stdA&&flow.stdB&&!flow.neutral)stdSave(rec);
@@ -1669,6 +1674,33 @@ const delta=(a,b,unit='',inv=false)=>{
 };
 const R0=v=>v==null?'—':Math.round(v);
 
+
+/* ===== قوتك: كم كبر المطلوب منك، وكم سويت فعلياً. الدرجة تقيس الالتزام بس ===== */
+const gMul=p=>isLv(p)&&!p.lv.txt?(/ساع/.test(p.lv.unit)?60:/دق/.test(p.lv.unit)?1:0):0;
+const gP=n=>[...((data.season&&data.season.prios)||[]),...((data.base&&data.base.prios)||[])].find(p=>p.n===n);
+const gIdx=(p,r,i)=>{const M=p.lv.vals.length-1;if(r.lvl&&r.lvl[i])return Math.min(M,r.lvl[i]-1);const h=(p.lv.hist||[]).find(x=>x.day>r.d);return Math.min(M,h?h.from:p.lv.cur)};
+const gEdit=n=>(data.changes||[]).filter(c=>c.what==='تعديل أولوية برمز: '+n).reduce((m,c)=>Math.max(m,c.day),0);
+function gStart(p){const f=(data.grow||{})[p.n];if(f)return f;const r=LOGS().find(r=>(r.names||[]).includes(p.n));return lvVal(p,r?gIdx(p,r,r.names.indexOf(p.n)):p.lv.cur,false)}
+const gVal=(p,k,v,sd)=>v>=1?Math.round(lvVal(p,Math.min(p.lv.vals.length-1,k+(v===2?1:0)),sd)*gMul(p)):0;
+/* الأيام القديمة ما كان ينحفظ وقتها: نقدّره مرة وحدة ونثبّته */
+function gFill(only){let ch=false;const st={},ed={};LOGS().forEach(r=>{if(!r.names||!r.p||(r.mn&&!(only&&r.mnE)))return;const R0=data.log[r.d];
+  R0.mn=r.names.map((n,i)=>{if(r.mn&&n!==only)return r.mn[i];const p=gP(n);if(!p||!gMul(p))return 0;if(!(n in st)){st[n]=gStart(p);ed[n]=gEdit(n)}
+    const k=gIdx(p,r,i),first=(data.grow||{})[n]&&k===gIdx0(p);return r.d<ed[n]||first?(r.p[i]>=1?Math.round(st[n]*gMul(p)*(r.schoolDay?schoolPct(true)/100:1)):0):gVal(p,k,r.p[i],r.schoolDay)});R0.mnE=1;ch=true});if(ch)save()}
+const gIdx0=p=>{const r=LOGS().find(r=>(r.names||[]).includes(p.n));return r?gIdx(p,r,r.names.indexOf(p.n)):0};
+const gH=m=>{const h=m/60;return h<10?String(+h.toFixed(1)):String(Math.round(h))};
+function growCard(){gFill();const L=LOGS(),P=(cur().prios||[]),V=P.filter(p=>isLv(p)&&!p.lv.txt),sum=r=>(r.mn||[]).reduce((a,b)=>a+b,0);
+  const G=V.map(p=>{const a=gStart(p),b=lvVal(p,p.lv.cur,false);return {p,a,b,g:a?Math.round((b/a-1)*100):0}}),av=G.length?Math.round(G.reduce((s,x)=>s+x.g,0)/G.length):0;
+  const row=({p,a,b,g})=>{const v=p.lv.vals.map((_,k)=>lvVal(p,k,false)),mx=Math.max(...v);return `<div class="gr"><div class="gr-h"><b>${esc(p.n)}</b><span class="dl ${g>0?'up':g<0?'down':''}">${g>0?'+':''}${g}%</span></div>
+    <div class="gr-b"><div class="gr-n"><span class="muted">بديت ${fmtV(a)}، والحين</span><b>${fmtV(b)}</b> <span class="muted">${esc(p.lv.unit)}</span></div><div class="lad" aria-hidden="true">${v.map((x,k)=>`<i class="${k<p.lv.cur?'d':k===p.lv.cur?'d c':''}" style="height:${Math.round(18+x/mx*82)}%"></i>`).join('')}</div></div></div>`};
+  const other=P.filter(p=>!V.includes(p)).map(p=>{const n=L.filter(r=>{const i=(r.names||[]).indexOf(p.n);return i>-1&&r.p[i]>=1}).length;return `<div class="gr"><div class="gr-h"><b>${esc(p.n)}</b><span><b>${n}</b> <span class="muted">يوم سويتها</span></span></div></div>`}).join('');
+  const T=L.reduce((s,r)=>s+sum(r),0),W=[];for(let e=L.length;e>0;e-=7)W.unshift(L.slice(Math.max(0,e-7),e));if(W.length>1&&W[0].length<7)W.shift();
+  const w=W.map(x=>x.reduce((s,r)=>s+sum(r),0)),sh=w.slice(-12),mx=Math.max(1,...sh),x=w.length>1&&w[0]?w[w.length-1]/w[0]:0;
+  return `<div class="card grow"><div class="muted">قوتك</div><div class="gr-t">${!G.length?'أيامك تزيد':av>0?`المطلوب منك صار أكبر بـ<b>${av}%</b> من أول ما بديت`:av<0?'المطلوب أخف من أول ما بديت. ثبّت هنا وترجع تطلع.':'للحين على نفس المستوى اللي بديت فيه'}</div>${G.map(row).join('')}${other}
+    ${G.length?`<details><summary class="muted">رقم البداية غلط؟ عدّله</summary>${G.map(({p,a})=>`<label class="ev" style="justify-content:space-between;margin-top:8px">${esc(p.n)}<input type="number" inputmode="numeric" min="1" style="width:80px" value="${fmtV(a)}" data-gst="${esc(p.n)}"></label>`).join('')}</details>`:''}</div>
+  ${T?`<div class="card"><div class="muted">مجموع شغلك من البداية</div><div class="tv" style="font-size:44px">${gH(T)}<small> ساعة تقريباً</small></div><p class="muted" style="margin:2px 0 14px">يزيد وما ينقص أبداً. محسوب على المطلوب أو المثالي، والزايد ما يدخل.</p>
+    <div class="wkb" role="img" aria-label="ساعاتك كل أسبوع">${sh.map((v,i)=>`<div class="${i===sh.length-1?'c':''}"><span>${gH(v)}</span><i style="height:${Math.max(3,Math.round(v/mx*92))}px"></i></div>`).join('')}</div>
+    <p class="muted" style="margin:8px 0 0">ساعاتك كل أسبوع، الأخير هو الأحدث.${x>=1.1?` آخر 7 أيام <b class="up">${x.toFixed(1)} مرة</b> أول أسبوع.`:''}</p></div>`:''}`}
+
 function progressView(){
   const L=LOGS();
   if(L.length<3)return `<h2>التطور</h2><div class="card empty"><b>سجّل ${3-L.length} أيام زيادة</b>
@@ -1710,10 +1742,13 @@ function progressView(){
 
   const tile=(lbl,val,unit,d)=>`<div class="tile"><div class="muted">${lbl}</div><div class="tv">${val}<small>${unit}</small></div>${d}</div>`;
   return `<h2>التطور</h2>
+  ${growCard()}
+  <h3 class="gh" style="font-size:17px;color:var(--ink)">التزامك</h3><p class="muted" style="margin:-4px 0 10px">كم سويت من المطلوب منك <b>بمستواك وقتها</b>. لما تترقى يصعب المطلوب، فطبيعي ينزل شوي.</p>
   <div class="chips2">${chips}</div>
   <div class="card hero"><div class="muted">${head}</div>
     <div class="hero-n">${R0(c.score)}<small>/100</small></div>
     <div>${p?delta(c.score,p.score,' نقطة'):'<span class="dl">سجّل أكثر عشان تقارن</span>'}</div>
+    ${p&&dScore<0&&cur().prios.some(q=>isLv(q)&&(q.lv.hist||[]).some(x=>x.to>x.from&&x.day>=curL[0].d))?'<div class="note"><b>طبيعي، مستواك ارتفع</b>ترقّيت في هالفترة، فالمطلوب صار أصعب من اللي قبله.</div>':''}
     <p class="muted" style="margin:8px 0 0">درجة اليوم: الأساس 40 (النوم 20 + الأسنان 20) + الأولويات 60، وكل تضحية تنكسر تنقص 10.</p></div>
   <div class="tiles">
     ${tile('النوم بوقته',R0(c.sleep),'%',p?delta(c.sleep,p.sleep,'%'):'')}
@@ -1724,7 +1759,7 @@ function progressView(){
     ${tile('مرات الريكفري',c.recs,'',p?delta(c.recs,p.recs,'',true):'')}
     ${tile('سلسلة الأساس',fs.cur,' يوم',`<span class="dl">أطول: ${fs.best}</span>`)}
   </div>
-  <div class="card"><b>درجتك يوم بيوم</b><p class="muted">النقاط أيامك، والخط معدل آخر 7 أيام. المنطقة المظللة هي الفترة المختارة.</p>
+  <div class="card"><b>التزامك يوم بيوم</b><p class="muted">النقاط أيامك، والخط معدل آخر 7 أيام. المنطقة المظللة هي الفترة المختارة.</p>
     <div class="fig" id="chTrend" dir="ltr"></div></div>
   ${backRows?`<div class="card"><b>أنت مقارنة بنفسك قبل</b><p class="muted">معدل 7 أيام في كل نقطة، مقابل آخر 7 أيام. الأيام محسوبة بالأيام المسجّلة.</p>
     <table class="tb"><thead><tr><th>متى</th><th>كان</th><th>الحين</th><th>الفرق</th></tr></thead><tbody>${backRows}</tbody></table></div>`:''}
@@ -3228,6 +3263,7 @@ render=function(){
 
 if(lockNeeded())showLock();
 if(!data.mig_soc1&&data.base&&data.base.prios){const i=socialIdx();if(i>=0){const p=data.base.prios[i],T='طلب القيادة + تحدي اجتماعي خفيف';p.off=T;if(data.season&&data.season.prios){const sp=data.season.prios.find(q=>q.n===p.n);if(sp)sp.off=T}data.changes.push({day:data.day,what:'الاجتماعي في يوم بدون مدرسة: '+T,reason:'—'})}data.mig_soc1=true}
+document.addEventListener('change',e=>{const n=e.target&&e.target.dataset&&e.target.dataset.gst,v=+e.target.value;if(!n||!(v>0))return;(data.grow=data.grow||{})[n]=v;gFill(n);save();render()});
 document.addEventListener('change',e=>{const id=e.target&&e.target.dataset&&e.target.dataset.hev;if(!id)return;const x=house().items.find(i=>i.id===id),v=Math.round(+e.target.value);if(x&&v>=1&&v<=90){x.every=v;save();render()}});
 initPool();save();render();app.setAttribute('data-ok','1');
 cloudInit();
@@ -3235,7 +3271,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-22d';
+(function(){const APP_V='2026-12-23a';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
