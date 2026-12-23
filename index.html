@@ -338,7 +338,8 @@ html:not([data-theme]) .golist .go:last-child{box-shadow:none}
 .hs svg{position:absolute;inset:0}.hs circle{fill:none;stroke:var(--bg3);stroke-width:9}.hs circle.f{stroke:var(--pri);stroke-linecap:round}.hs.off circle.f{stroke:var(--mute)}
 .hs-mk{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 .hs-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 38px}
-#hsT{font-size:58px;font-weight:300;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.rt-say{display:block;width:100%;max-width:340px;margin:0 auto 20px;background:none;border:0;color:var(--ink);font:inherit;font-size:19px;font-weight:500;line-height:1.7;text-align:center;cursor:pointer}
+#hsT,#rtT{font-size:58px;font-weight:300;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .hs-b{max-width:320px;margin:0 auto 22px}
 .seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--bg2);margin-bottom:12px}
 .seg button{flex:1 1 auto;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;min-height:44px;border-radius:12px;cursor:pointer;padding:4px 6px}
@@ -918,6 +919,7 @@ function render(){
   if(view==='house'&&data.hsess)view='hsess';
   if(view==='hsess'){app.innerHTML=hsView();setTimeout(hsTick,0);return}
   if(view==='house')return app.innerHTML=back+houseView();
+  if(view==='rbx'){app.innerHTML=back+rtView();rtTick();return}
   if(view==='sadj')return app.innerHTML=back+sadjView();
   if(view==='steady'&&stdOn())return app.innerHTML=(stdMode?'':back)+stdView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
@@ -1076,7 +1078,7 @@ function moreView(){
   const it=(v,i,t,d)=>`<button class="go" data-a="go" data-v="${v}">${ic(i)}<span><b>${t}</b><span class="muted">${d}</span></span></button>`;
   const g=(t,x)=>`<h3 class="gh">${t}</h3><div class="golist">${x}</div>`;
   return `<h2>المزيد</h2>
-  ${g('يومك',`${it('house','home','الأهل والبيت','المهام الدورية وأفكار البيت')}${stdOn()?it('steady','up','الصمود','القاعدتين وكلامك لنفسك'):''}${it('dreams','moon','الأحلام','اكتبها أول ما تقوم')}${it('vent','talk','فضفضة',(data.vents||[]).length?`${data.vents.length} كتابة`:'اكتب أي شي في بالك')}`)}
+  ${g('يومك',`${it('house','home','الأهل والبيت','المهام الدورية وأفكار البيت')}${it('rbx','play','مؤقت روبلوكس',data.rt&&data.rt.on?(data.rt.run?'شغال: ':'موقف: ')+mmss(rtEl()):'وقت الشغل وكلامك لنفسك')}${stdOn()?it('steady','up','الصمود','القاعدتين وكلامك لنفسك'):''}${it('dreams','moon','الأحلام','اكتبها أول ما تقوم')}${it('vent','talk','فضفضة',(data.vents||[]).length?`${data.vents.length} كتابة`:'اكتب أي شي في بالك')}`)}
   ${g('نظامك',`${it('system','gear','النظام','الأساس والأولويات والصيانة والتضحيات')}${it('rec','redo','محتوى الريكفري','المهام والأسئلة ورسائلك')}${it('weakc','pulse','محتوى لحظة الضعف','لكل حالة مهامها وكلامها')}${it('ideas','bulb','صندوق الأفكار',data.ideas.length?`${data.ideas.length} تنتظر المراجعة`:'أفكار التعديل تنتظر هنا')}`)}
   ${g('التطبيق',`${it('profile','user','البروفايل','أرقامك ومواسمك ومحطاتك')}${it('theme','brush','الشكل',LAYOUTS[layoutNow()].n+'، '+THEMES.find(t=>t.id===themeNow()).n+(ui().auto?'، يتغير لحاله':''))}${it('sound','sound','الأصوات',(()=>{const C=sndCfg();return [C.amb?'طبيعة: '+(C.pick==='random'?'عشوائي':AMB[C.pick].n):'',C.click?'صوت الضغط':''].filter(Boolean).join('، ')||'مقفلة'})())}${it('sync','cloud','المزامنة',cloud.user?`متصل: ${esc(cloud.user.email||'')}`:'اربط الجوال واللابتوب')}${it('lock','lock','رمز الدخول',(()=>{const c=lockCfg();return c&&c.h?(c.mode==='always'?'كل مرة تفتح':'مرة كل يوم'):'مقفل'})())}${it('data','box','البيانات','نسخة احتياطية واسترجاع')}`)}
   <div class="card" style="margin-top:20px"><label class="chk"><input type="checkbox" id="noideal" ${data.noIdeal?'checked':''}> بدون مثالي: الأولويات "سويتها" أو "ما سويتها" بس</label>
@@ -2245,6 +2247,31 @@ function toolsCard(){const L=wkLeft(),th=Math.ceil(L/3600000),d=Math.floor(th/24
     ${t('talk','فضفض','data-a="go" data-v="vent"')}
     ${A&&!absToday()&&!(data.abs&&data.abs.date===A.k)?t('away','بكرا أغيب','data-a="absgo"','أسبوع ميت'):''}</div></section>`}
 
+
+/* ===== مؤقت روبلوكس استديو: في "المزيد" بس، ومعه كلام يتغير كل ما ترجع تشوفه ===== */
+const rtP=()=>((cur()&&cur().prios)||[]).find(p=>/روب|رويلوكس|استديو|ستوديو|roblox/i.test(p.n));
+function rt(){if(!data.rt)data.rt={acc:0,run:null,on:false,log:{},i:0,say:['دقيقة شغل الحين أحسن من ساعة تخطيط.','وش الخطوة اللي بعدها بالضبط؟ سوّها هي بس.','علقت؟ جرّب حل واحد 5 دقايق، وبعدها انتقل لشي ثاني.'].map(t=>({id:uid(),t}))};return data.rt}
+const rtEl=()=>{const S=rt();return (S.acc||0)+(S.run?Date.now()-S.run:0)};
+const rtGoal=()=>{const p=rtP(),sd=schoolDayToday()&&!absToday();return p?[hMins(lvMin(p,sd)),data.noIdeal?0:hMins(lvIdeal(p,sd))]:[0,0]};
+const rtSay=()=>{const L=rt().say;return L.length?L[rt().i%L.length].t:''};
+function rtNext(){const S=rt();S.i=((S.i||0)+1)%Math.max(1,S.say.length);const e=document.getElementById('rtSay');if(e)e.textContent=rtSay()}
+function rtTick(){const el=document.getElementById('rtT');if(!el)return;const e=rtEl(),[mn,id]=rtGoal(),top=Math.max(mn,id);el.textContent=mmss(e);
+  const b=document.getElementById('rtBar');if(b&&top)b.style.strokeDashoffset=(HSC*(1-Math.min(1,e/60000/top))).toFixed(1);
+  const m=e/60000,s=document.getElementById('rtSt');if(s)s.textContent=!rt().on?(mn?`المطلوب ${mn} دقيقة`:''):id>mn&&m>=id?'وصلت المثالي ✓':mn&&m>=mn?'وصلت المطلوب ✓':mn?`باقي ${Math.ceil(mn-m)} دقيقة على المطلوب`:''}
+setInterval(rtTick,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rbx'){rtNext();rtTick()}});
+function rtView(){const S=rt(),[mn,id]=rtGoal(),d=S.log[dkey(new Date())]||0,w=rtSay();
+  const mk=mn&&id>mn?(()=>{const a=mn/id*Math.PI*2,p=r=>[130+Math.sin(a)*r,130-Math.cos(a)*r].map(v=>v.toFixed(1)).join(' ');return `<path class="hs-mk" d="M${p(108)}L${p(128)}"/>`})():'';
+  return `<h2>${rtP()?esc(rtP().n):'روبلوكس استديو'}</h2>
+  <div class="hs ${S.run?'':'off'}"><svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="118"/><circle id="rtBar" class="f" cx="130" cy="130" r="118" stroke-dasharray="${HSC.toFixed(1)}" stroke-dashoffset="${HSC.toFixed(1)}" transform="rotate(-90 130 130)"/>${mk}</svg>
+    <div class="hs-in"><div id="rtT">${mmss(rtEl())}</div><div class="muted" id="rtSt"></div></div></div>
+  ${w?`<button class="rt-say" id="rtSay" data-a="rtnext" aria-label="كلام ثاني">${esc(w)}</button>`:''}
+  <div class="row hs-b">${!S.on?`<button class="btn big" data-a="rtgo">${ic('play')}ابدأ</button>`:`${S.run?`<button class="btn ghost" data-a="rtgo">${ic('pause')}وقّف</button>`:`<button class="btn" data-a="rtgo">${ic('play')}كمّل</button>`}<button class="btn ghost" data-a="rtend">خلّص</button>`}</div>
+  ${d?`<p class="muted" style="text-align:center;margin-top:-10px">خلصت اليوم ${d} دقيقة</p>`:''}
+  <details class="card" ${rtOpen?'open':''}><summary data-a="rtopen"><b>كلامي وأنا أشتغل</b></summary><p class="muted">كل ما ترجع تشوف الوقت يطلع لك سطر منها.</p>
+    ${S.say.length?`<ul class="list">${S.say.map(x=>`<li><span>${esc(x.t)}</span><button class="x" data-a="rtdel" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')}</ul>`:''}
+    <div class="addrow"><input id="rti" placeholder="اكتب سطر تبي تقراه"><button class="btn ghost" data-a="rtadd">ضيف</button></div></details>`}
+let rtOpen=false;
+
 /* ===== الصمود: قاعدتين بس، بدون عداد أيام ===== */
 const STD_R=[['a','جتني رغبة؟ أقوم لمهمة','ما أفكر وش أسوي. أضغط الزر وأسوي اللي يطلع لي.'],['b','صارت مرة؟ ممنوع الثانية','أوقف عندها، أطلع من المكان، وأكمل يومي عادي.']];
 const STD_Q={a:['لما جتك رغبة، قمت لمهمة؟',[['y','إيه، قمت'],['n','ما قمت'],['x','ما جتني رغبة']]],b:['لو صارت، وقفت عند الأولى؟',[['y','إيه، وقفت'],['n','زادت عن مرة'],['x','ما صارت']]]};
@@ -2924,6 +2951,7 @@ document.addEventListener('click',e=>{
   if(a==='profsave'){const p=prof();p.name=$('#pn').value.trim().slice(0,40);p.bio=$('#pb').value.trim().slice(0,400);p.why=$('#pw').value.trim().slice(0,400);profEdit=false;save();render()}
   if(a==='avdel'){prof().avatar='';save();render()}
   if(a==='tog14'){show14=!show14;render()}
+  if(a==='go'&&b.dataset.v==='rbx'){rt();rtNext()}
   if(a==='go'){view=b.dataset.v;edit=null;profEdit=false;render();window.scrollTo(0,0)}
   if(a==='period'){pPeriod=b.dataset.v==='all'?'all':+b.dataset.v;render()}
   if(a==='home'){view='home';render()}
@@ -2985,6 +3013,12 @@ document.addEventListener('click',e=>{
     edit=null;save();render()}
   if(a==='absgo'){const T=absTarget();if(!T)return;if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('sure');(b.querySelector('span')||b).textContent=`متأكد؟ ${DAYN[T.wd]}`;return}data.abs={date:T.k,at:Date.now()};data.changes.push({day:data.day,what:`إعلان غياب ${DAYN[T.wd]} (أسبوع ميت)`,reason:'—'});save();render();return}
   if(a==='abscancel'){data.abs=null;save();render();return}
+  if(a==='rtgo'){const S=rt();if(S.run){S.acc+=Date.now()-S.run;S.run=null}else{S.run=Date.now();S.on=true}save();render();return}
+  if(a==='rtend'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}const S=rt(),k=dkey(new Date());S.log={[k]:(S.log[k]||0)+Math.round(rtEl()/60000)};S.acc=0;S.run=null;S.on=false;save();render();return}
+  if(a==='rtnext'){rtNext();return}
+  if(a==='rtopen'){rtOpen=!rtOpen;return}
+  if(a==='rtadd'){const i=$('#rti'),t=i.value.trim();if(t.length<2)return;rt().say.push({id:uid(),t});save();render();return}
+  if(a==='rtdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}rt().say=rt().say.filter(x=>x.id!==b.dataset.v);save();render();return}
   if(a==='stdq'){flow[b.dataset.k==='a'?'stdA':'stdB']=b.dataset.v;render();return}
   if(a==='stdgo'){const S=data.steady,n=new Date();S.urges=[...(S.urges||[]),dkey(n)].slice(-200);
     if(!stdNight()){const mk=!data.hsess;if(mk)data.hsess={at:Date.now(),acc:0,run:Date.now(),phase:'tasks',skipT:[],skipI:[]};
@@ -3235,7 +3269,7 @@ function draftApply(d){const A=$('#app');A.innerHTML=d.html;const cs=ctls();
   d.vals.forEach((v,i)=>{const c=cs[i];if(!c||v===null||skipCtl(c))return;if(c.type==='checkbox'||c.type==='radio')c.checked=v;else c.value=v})}
 const inApp=e=>e.target&&e.target.closest&&e.target.closest('#app');
 /* صفحات تنحفظ مباشرة أو محتواها يتغير من برا (اللوحة، المزامنة، الرمز، البيانات): ما لها مسودة */
-const NO_DRAFT=['steady','hsess','house','dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
+const NO_DRAFT=['rbx','steady','hsess','house','dreams','sadj','weakc','board','sync','lock','data','theme','rec','sound','home'];
 const noDraft=()=>NO_DRAFT.includes(view)||!data.base&&view==='sync';
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(!inApp(e))return;
   if(e.target.type==='file'){draftDirty=false;clearTimeout(draftT);if(shown)draftDel(shown.k);return}
@@ -3271,7 +3305,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-23a';
+(function(){const APP_V='2026-12-23b';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
