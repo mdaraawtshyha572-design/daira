@@ -333,6 +333,9 @@ html:not([data-theme]) .golist .go:last-child{box-shadow:none}
 .calm{min-height:72vh;display:flex;flex-direction:column;justify-content:center;text-align:center}.calm p{font-size:21px;line-height:1.75;margin:6px 0 28px}
 .calm-o{width:132px;height:132px;border-radius:50%;margin:0 auto 26px;background:radial-gradient(circle,var(--pri),transparent 70%);opacity:.7;animation:brth 8s ease-in-out infinite}
 @keyframes brth{0%,100%{transform:scale(.72)}45%,55%{transform:scale(1.12)}}
+.calm .sf-p{font-size:28px;font-weight:600;line-height:1.55;margin:4px 0 26px}.calm .btn+.btn{margin-top:10px}
+.sf-t{font-size:64px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
+.sf-h{font-size:15px;font-weight:600;margin:22px 0 2px;padding-top:16px;border-top:1px solid var(--line)}.hl2 input.hn{min-width:0;padding:10px 12px}
 /* الجلسة */
 .hs{position:relative;width:min(100%,260px);aspect-ratio:1;margin:10px auto 16px}
 .hs svg{position:absolute;inset:0}.hs circle{fill:none;stroke:var(--bg3);stroke-width:9}.hs circle.f{stroke:var(--pri);stroke-linecap:round}.hs.off circle.f{stroke:var(--mute)}
@@ -921,7 +924,7 @@ function render(){
   if(view==='house')return app.innerHTML=back+houseView();
   if(view==='rbx'){app.innerHTML=back+rtView();rtTick();return}
   if(view==='sadj')return app.innerHTML=back+sadjView();
-  if(view==='steady'&&stdOn())return app.innerHTML=(stdMode?'':back)+stdView();
+  if(view==='steady'&&stdOn())return app.innerHTML=(sfGo()?'':back)+stdView();
   if(['system','rec','ideas','data'].includes(view)&&!edit){app.innerHTML=back+({system:systemView,rec:recEditView,ideas:ideasView,data:dataView})[view]();return}
   if(view==='system')return app.innerHTML=systemView();
   if(view==='season')return app.innerHTML=seasonSetupView();
@@ -2283,16 +2286,49 @@ function stdOn(){if(!data.steady&&data.base)data.steady={on:true,rec:null,causes
 function stdStreak(k){let n=0;for(const d of Object.keys(data.log).map(Number).sort((a,b)=>b-a)){const r=data.log[d];if(r.neutral)continue;if(!r.std||r.std[k]==='n')break;n++}return n}
 const stdNight=()=>{const h=new Date().getHours();return h>=22||h<5};
 const stdUrges=k=>(data.steady.urges||[]).filter(x=>x===k).length;
-let stdMode=null,stdCause=null;
+let stdCause=null;
 function stdSave(rec){rec.std={a:flow.stdA,b:flow.stdB};const br=['a','b'].filter(k=>rec.std[k]==='n');if(br.length)data.steady.rec={day:data.day,k:br}}
 function stdFlowHTML(){if(!stdOn()||flow.neutral)return '';const u=stdUrges(flow.date||dkey(new Date()));
   return `<div class="card"><b class="pname">الصمود</b><div class="muted">ما ينقص من درجة يومك.${u?` ضغطت "جتني رغبة" ${u===1?'مرة':u+' مرات'} اليوم.`:''}</div>${['a','b'].map(k=>`<div class="q2">${STD_Q[k][0]}</div><div class="opts">${STD_Q[k][1].map(([v,t])=>`<button class="opt ${flow[k==='a'?'stdA':'stdB']===v?'on'+(v==='n'?' c':''):''}" data-a="stdq" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`).join('')}</div>`}
 function stdHome(){if(!stdOn())return '';const S=data.steady;
   return `<section class="std"><button class="std-h" data-a="go" data-v="steady"><b>الصمود</b><span>${STD_R.map(([k],i)=>`<i>القاعدة ${i+1} <b>${stdStreak(k)}</b></i>`).join('')}</span></button>
     ${S.rec?`<button class="note bad as" data-a="go" data-v="steady"><b>ريكفري بسيط ينتظرك</b>ضغطتين وتخلص</button>`:''}
-    <button class="btn ghost full" data-a="stdgo">${ic('up')}جتني رغبة</button></section>`}
+    <button class="btn ghost full" data-a="stdgo">${ic('up')}${sfGo()?'كمّل اللي بديته':'جتني رغبة'}</button></section>`}
+/* زر الرغبة: خطوة أولى فورية، والسؤال يجي بس لو ما قدر عليها. كل النصوص من صفحة الصمود */
+const SF_D={q1:'روح لغرفة فيها أحد من أهلك، واجلس معهم.',yes:'رايح',no:'ما أقدر',mins:10,q3:'هدت؟',q3y:'إيه، هدت',q3n:'لا، للحين',q2:'جاهز ولا توك قايم من النوم؟',a:'جاهز',b:'توك قايم'};
+function sf(){const S=data.steady;if(!S.f)S.f={...SF_D,ready:[{id:uid(),house:true,t:'مهمة البيت المستحقة'},{id:uid(),t:S.day}],up:['اغسل وجهك بموية باردة.','افتح الستاير والنور.','البس وكمّل تجهيزك برا الغرفة.'].map(t=>({id:uid(),t}))};return S.f}
+const sfGo=()=>{const S=data.steady,g=S&&S.go;if(g&&Date.now()-g.at>2*3600000){S.go=null;return null}return g||null};
+const sfSet=o=>{data.steady.go=o?Object.assign({at:Date.now()},o):null;view='steady';save();render();window.scrollTo(0,0)};
+function sfHouse(){const mk=!data.hsess;if(mk)data.hsess={at:Date.now(),acc:0,run:Date.now(),phase:'tasks',skipT:[],skipI:[]};const H=data.hsess,p=hsCurT()?'tasks':hsCurI()?'ideas2':'';
+  if(!p){if(mk)data.hsess=null;return false}
+  H.phase=p;if(!H.run)H.run=Date.now();data.steady.go=null;view='hsess';save();render();window.scrollTo(0,0);return true}
+function sfList(k,i){const L=sf()[k];while(L[i]&&L[i].house){if(sfHouse())return;i++}sfSet({st:'list',k,i})}
+const sfNext=()=>sfSet({st:stdNight()?'night':'ask'});
+function sfTick(){const g=data.steady&&sfGo(),e=document.getElementById('sfT');if(!g||!e)return;const l=g.until-Date.now();if(l<=0){if(!g.up){g.up=1;save();render()}return}e.textContent=mmss(l+999)}
+setInterval(sfTick,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sfTick()});
+function sfView(g){const F=sf(),B=(a,t,c)=>`<button class="btn big full ${c||''}" data-a="${a}">${esc(t)}</button>`,W=(h,p,x)=>`<div class="calm"><div class="calm-o"></div>${h?`<div class="muted">${h}</div>`:''}<p class="sf-p">${esc(p)}</p>${x}<button class="lkforgot" data-a="stdok">سكّرها</button></div>`;
+  if(g.st==='first')return W('',F.q1,B('sfyes',F.yes)+B('sfno',F.no,'ghost'));
+  if(g.st==='timer'){const up=g.until<=Date.now();return `<div class="calm"><div class="calm-o"></div>${up?'':`<div id="sfT" class="sf-t">${mmss(g.until-Date.now()+999)}</div>`}<p class="sf-p" ${up?'':'style="font-size:20px;font-weight:500"'}>${esc(up?F.q3:F.q1)}</p>${B('stdok',F.q3y,up?'':'ghost')}${B('sfno',F.q3n,'ghost')}</div>`}
+  if(g.st==='ask')return W('',F.q2,B('sfa',F.a)+B('sfb',F.b,'ghost'));
+  if(g.st==='night')return W('',data.steady.night,B('stdok',F.q3y));
+  const L=F[g.k],x=L[g.i];if(!x)return W('','خلصت القائمة. ارجع للخطوة الأولى لو للحين ما هدت.',B('stdok',F.q3y)+B('sfagain','من البداية','ghost'));
+  const more=L.slice(g.i+1).length;return W(L.length>1?`${g.i+1} من ${L.length}`:'',x.t,B('stdok',F.q3y)+B('sfnx',more?'اللي بعدها':F.q3n,'ghost'))}
+const sfIn=(k,l)=>`<label for="sf-${k}">${l}</label><input id="sf-${k}" data-sf="${k}" value="${esc(String(sf()[k]))}" ${k==='mins'?'type="number" inputmode="numeric" min="1" max="60"':''}>`;
+const sfEdL=(k,t)=>{const L=sf()[k];return `<h4 class="sf-h">${t}</h4><ul class="hl2">${L.map((x,i)=>`<li>${x.house?`<span class="hn"><b>${esc(x.t)}</b><span class="muted" style="font-size:13px">تفتح لك المهمة على طول</span></span>`:`<input class="hn" data-sfl="${k}" data-v="${x.id}" value="${esc(x.t)}" aria-label="نص الخطوة">`}<button class="mv" data-a="sfmv" data-k="${k}" data-v="${x.id}" data-d="-1" ${i?'':'disabled'} aria-label="ارفعها">${ic('up')}</button><button class="mv dn2" data-a="sfmv" data-k="${k}" data-v="${x.id}" data-d="1" ${i<L.length-1?'':'disabled'} aria-label="نزّلها">${ic('up')}</button><button class="x" data-a="sfdel" data-k="${k}" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')||'<li class="muted">فاضية.</li>'}</ul><div class="addrow"><input id="sfn-${k}" placeholder="خطوة جديدة"><button class="btn ghost" data-a="sfadd" data-k="${k}">ضيف</button></div>${L.some(x=>x.house)?'':`<button class="lnk" data-a="sfhouse" data-k="${k}">ضيف مهمة البيت لهالقائمة</button>`}`};
+let sfOpen=false;
+function sfEdit(){return `<details class="card" ${sfOpen?'open':''}><summary data-a="sfopen"><b>عدّل زر الرغبة</b></summary><p class="muted">كل شي يطلع لك لما تضغطه، بالترتيب. ينحفظ لحاله.</p>
+  <h4 class="sf-h">1. أول شي يطلع لك</h4>${sfIn('q1','الكلام')}<div class="row">${['yes','no'].map((k,i)=>`<div>${sfIn(k,i?'زر الرفض':'زر الموافقة')}</div>`).join('')}</div>${sfIn('mins','كم دقيقة العداد')}
+  <h4 class="sf-h">2. بعد العداد</h4>${sfIn('q3','السؤال')}<div class="row"><div>${sfIn('q3y','زر نعم')}</div><div>${sfIn('q3n','زر لا')}</div></div>
+  <h4 class="sf-h">3. لو ما قدرت أو ما هدت</h4>${sfIn('q2','السؤال')}<div class="row"><div>${sfIn('a','الجواب الأول')}</div><div>${sfIn('b','الجواب الثاني')}</div></div>
+  ${sfEdL('ready',`قائمة "${esc(sf().a)}"`)}${sfEdL('up',`قائمة "${esc(sf().b)}"`)}
+  <h4 class="sf-h">بعد 10 الليل، بدل السؤال والقوائم</h4><textarea data-sf="night" aria-label="كلام الليل">${esc(data.steady.night)}</textarea></details>`}
+document.addEventListener('change',e=>{const D=e.target&&e.target.dataset;if(!D||!(D.sf||D.sfl)||!data.steady)return;const v=e.target.value.trim(),F=sf();
+  if(D.sfl){const x=F[D.sfl].find(z=>z.id===D.v);if(x){if(v.length>1)x.t=v;else e.target.value=x.t}}
+  else if(D.sf==='night'){if(v.length>3)data.steady.night=v;else e.target.value=data.steady.night}
+  else if(D.sf==='mins'){F.mins=Math.max(1,Math.min(60,Math.round(+v)||10));e.target.value=F.mins}
+  else{F[D.sf]=v||SF_D[D.sf];e.target.value=F[D.sf]}save()});
 function stdView(){const S=data.steady,C=stdCause?STD_C.find(x=>x[0]===stdCause):null;
-  if(stdMode)return `<div class="calm"><div class="calm-o"></div><h2>${stdMode==='night'?'قم من الفراش':'قم من مكانك'}</h2><p>${esc(stdMode==='night'?S.night:S.day)}</p><button class="btn full big" data-a="stdok">خفّت، تمام</button><button class="lkforgot" data-a="stdok">رجوع</button></div>`;
+  {const g=sfGo();if(g)return sfView(g)}
   const cs=S.causes||[],top=(()=>{const m={};cs.forEach(x=>m[x.c]=(m[x.c]||0)+1);const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return cs.length>=3&&e?`${STD_C.find(x=>x[0]===e[0])[1]} (${e[1]} من ${cs.length})`:''})();
   const list=(key,t,ph)=>`<div class="card"><b>${t}</b>${S[key].length?`<ul class="list">${S[key].map(x=>`<li><span>${esc(x.t)}</span><button class="x" data-a="stddel" data-k="${key}" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')}</ul>`:'<p class="muted">فاضية. اكتب أول سطر.</p>'}
     <div class="addrow"><input id="std-${key}" placeholder="${ph}"><button class="btn ghost" data-a="stdadd" data-k="${key}">ضيف</button></div></div>`;
@@ -2305,10 +2341,7 @@ function stdView(){const S=data.steady,C=stdCause?STD_C.find(x=>x[0]===stdCause)
   ${top?`<p class="muted" style="margin-top:12px">أكثر سبب يتكرر: ${top}</p>`:''}
   ${list('self','كلامي لنفسي','مثلاً: أوقف هنا')}
   ${list('tips','أتجنبه','مثلاً: تطبيق أو حساب معيّن')}
-  <details class="card"><summary><b>وش يطلع لي لما أضغط الزر</b></summary>
-    <p class="muted">بالنهار تفتح لك مهمة البيت المستحقة على طول. لو ما فيه مهمة يطلع لك هذا:</p><textarea id="std-day">${esc(S.day)}</textarea>
-    <label for="std-night">وبعد 10 الليل يطلع لك هذا:</label><textarea id="std-night">${esc(S.night)}</textarea>
-    <button class="btn ghost full" data-a="stdtxt" style="margin-top:10px">احفظ</button><p class="muted" id="err"></p></details>`}
+  ${sfEdit()}`}
 
 /* ===== جلسة الأهل والبيت: مؤقت + المهمة الحالية ===== */
 const hPrio=()=>(cur()&&cur().prios||[]).find(p=>/بيت|أهل|اهل/.test(p.n));
@@ -3020,17 +3053,23 @@ document.addEventListener('click',e=>{
   if(a==='rtadd'){const i=$('#rti'),t=i.value.trim();if(t.length<2)return;rt().say.push({id:uid(),t});save();render();return}
   if(a==='rtdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}rt().say=rt().say.filter(x=>x.id!==b.dataset.v);save();render();return}
   if(a==='stdq'){flow[b.dataset.k==='a'?'stdA':'stdB']=b.dataset.v;render();return}
-  if(a==='stdgo'){const S=data.steady,n=new Date();S.urges=[...(S.urges||[]),dkey(n)].slice(-200);
-    if(!stdNight()){const mk=!data.hsess;if(mk)data.hsess={at:Date.now(),acc:0,run:Date.now(),phase:'tasks',skipT:[],skipI:[]};
-      const H=data.hsess,p=hsCurT()?'tasks':hsCurI()?'ideas2':'';if(p){H.phase=p;if(!H.run)H.run=Date.now();view='hsess';save();render();window.scrollTo(0,0);return}
-      if(mk)data.hsess=null}
-    stdMode=stdNight()?'night':'day';view='steady';save();render();window.scrollTo(0,0);return}
-  if(a==='stdok'){stdMode=null;view='home';render();window.scrollTo(0,0);return}
+  if(a==='stdgo'){const S=data.steady;if(sfGo()){view='steady';render();window.scrollTo(0,0);return}S.urges=[...(S.urges||[]),dkey(new Date())].slice(-200);sfSet({st:'first'});return}
+  if(a==='stdok'){data.steady.go=null;view='home';save();render();window.scrollTo(0,0);return}
+  if(a==='sfyes'){sfSet({st:'timer',until:Date.now()+sf().mins*60000});return}
+  if(a==='sfno'){sfNext();return}
+  if(a==='sfagain'){sfSet({st:'first'});return}
+  if(a==='sfa'){sfList('ready',0);return}
+  if(a==='sfb'){sfList('up',0);return}
+  if(a==='sfnx'){const g=sfGo();if(g)sfList(g.k,g.i+1);return}
+  if(a==='sfopen'){sfOpen=!sfOpen;return}
+  if(a==='sfadd'){const k=b.dataset.k,t=$('#sfn-'+k).value.trim();if(t.length<2)return;sf()[k].push({id:uid(),t});save();render();return}
+  if(a==='sfhouse'){sf()[b.dataset.k].unshift({id:uid(),house:true,t:'مهمة البيت المستحقة'});save();render();return}
+  if(a==='sfdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}const k=b.dataset.k;sf()[k]=sf()[k].filter(x=>x.id!==b.dataset.v);save();render();return}
+  if(a==='sfmv'){const A=sf()[b.dataset.k],i=A.findIndex(x=>x.id===b.dataset.v),j=i+ +b.dataset.d;if(i<0||!A[j])return;[A[i],A[j]]=[A[j],A[i]];save();render();return}
   if(a==='stdc'){stdCause=b.dataset.v;render();return}
   if(a==='stddone'){const S=data.steady;if(!S.rec||!stdCause)return;(S.causes=S.causes||[]).push({d:S.rec.day,c:stdCause});S.causes=S.causes.slice(-60);S.rec=null;stdCause=null;save();render();window.scrollTo(0,0);return}
   if(a==='stdadd'){const k=b.dataset.k,i=$('#std-'+k),t=i.value.trim();if(t.length<2)return;data.steady[k].push({id:uid(),t});save();render();return}
   if(a==='stddel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}const k=b.dataset.k;data.steady[k]=data.steady[k].filter(x=>x.id!==b.dataset.v);save();render();return}
-  if(a==='stdtxt'){const d=$('#std-day').value.trim(),n=$('#std-night').value.trim();if(d.length<4||n.length<4)return err('اكتب جملة لكل وحدة.');data.steady.day=d;data.steady.night=n;save();err('انحفظ ✓');return}
   if(a==='hsgo'){if(!data.hsess)hsStart();else{view='hsess';render()}return}
   if(a==='hspause'){const S=data.hsess;if(S&&S.run){S.acc=(S.acc||0)+Date.now()-S.run;S.run=null;save();render()}return}
   if(a==='hsresume'){const S=data.hsess;if(S&&!S.run){S.run=Date.now();save();render()}return}
@@ -3305,7 +3344,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-23b';
+(function(){const APP_V='2026-12-28a';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
