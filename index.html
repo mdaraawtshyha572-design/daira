@@ -2277,22 +2277,22 @@ function rtView(){const S=rt(),[mn,id]=rtGoal(),d=S.log[dkey(new Date())]||0,w=r
 let rtOpen=false;
 
 /* ===== الصمود: قاعدتين بس، بدون عداد أيام ===== */
-const STD_R=[['صارت مرة؟ ممنوع الثانية','أوقف عندها، أطلع من المكان، وأكمل يومي عادي.'],['أقوم كل ما تجيني','قومة العصر للعصر. لو رجعت المغرب، أقوم من جديد.']];
-const STD_Q=[['x','ما جتني رغبة','يزيد'],['g','جتني وقمت كل مرة','يزيد'],['s','قمت أو ضغطت الزر، بس زليت مرة ووقفت','يثبت'],['p','سويتها بتصريح، ما قمت لها','ينكسر'],['m','زادت عن مرة','ينكسر']];
-/* قيمة اليوم: 1 يزيد، 0 يثبت، -1 ينكسر. السجلات القديمة كانت سؤالين a و b */
-const stdVal=t=>t.v?({x:1,g:1,s:0,p:-1,m:-1})[t.v]:t.b==='n'?-1:t.a==='n'||t.b==='y'?0:1;
+const STD_R=[['صارت مرة؟ ممنوع الثانية','حتى لو ما قمت للرغبة. الوقفة تحفظ لي نص السلسلة.'],['أقوم كل ما تجيني','قومة العصر للعصر. لو رجعت المغرب، أقوم من جديد.']];
+const STD_Q=[['x','ما جتني رغبة','يزيد'],['g','جتني وقمت كل مرة','يزيد'],['s','قمت أو ضغطت الزر، بس زليت مرة ووقفت','يثبت'],['p','ما قمت ولا ضغطت الزر، سويتها مرة ووقفت','ينزل للنص'],['m','زادت عن مرة','يصفّر']];
+/* قيمة اليوم: 1 يزيد، 0 يثبت، -0.5 ينزل للنص (عشان يبقى شي يخسره لو كمّل)، -1 يصفّر. السجلات القديمة كانت سؤالين a و b */
+const stdVal=t=>t.v?({x:1,g:1,s:0,p:-.5,m:-1})[t.v]:t.b==='n'?-1:t.a==='n'||t.b==='y'?0:1;
 const STD_C=[['تصريح','عطيت نفسي تصريح','اكتب الجملة اللي قالها لك مخك في "كلامي لنفسي" تحت، واكتب ردك عليها.'],['فاضي','كنت فاضي','ابدأ مهمة وحدة من مهام البيت الحين، ولو 5 دقايق.'],['محفز','شفت محفز','احذف مصدره أو احظره الحين، واكتبه تحت في "أتجنبه".'],['الليل','بالليل في الفراش','الليلة خل الجوال على الشاحن بعيد عن يدك من 9.'],['ضيق','كنت متضايق','اكتب 3 أسطر في الفضفضة عن اللي مضايقك.'],['خربت','قلت "خربت خربت"','اقرأ كلامك لنفسك تحت بصوت مسموع، مرة وحدة.']];
 function stdOn(){if(!data.steady&&data.base)data.steady={on:true,rec:null,causes:[],urges:[],
     day:'رتّب أقرب شي قدامك 10 دقايق، والجوال في غرفة ثانية.',night:'قم اشرب موية، واجلس في الصالة 10 دقايق بدون جوال، وارجع نام.',
     self:[{id:uid(),t:'مرة وحدة ما تعني إني خربت. أوقف هنا.'},{id:uid(),t:'الرغبة تجي وتروح. مو لازم أتبعها.'}],tips:[{id:uid(),t:'أي مكان ممكن ألقى فيه محفز، ولو إعلان أو صورة أو رسالة.'}]};
   return !!(data.steady&&data.steady.on)}
-function stdStreak(){let n=0;for(const d of Object.keys(data.log).map(Number).sort((a,b)=>b-a)){const r=data.log[d];if(r.neutral)continue;if(!r.std)break;const v=stdVal(r.std);if(v<0)break;n+=v}return n}
+function stdStreak(){let n=0;for(const d of Object.keys(data.log).map(Number).sort((a,b)=>a-b)){const r=data.log[d];if(r.neutral)continue;const v=r.std?stdVal(r.std):-1;n=v===-1?0:v<0?Math.floor(n/2):n+v}return n}
 const stdNight=()=>{const h=new Date().getHours();return h>=22||h<5};
 const stdUrges=k=>(data.steady.urges||[]).filter(x=>x===k).length;
 let stdCause=null;
 function stdSave(rec){rec.std={v:flow.stdV};if(stdVal(rec.std)<0)data.steady.rec={day:data.day,v:flow.stdV}}
 function stdFlowHTML(){if(!stdOn()||flow.neutral)return '';const u=stdUrges(flow.date||dkey(new Date()));
-  return `<div class="card"><b class="pname">الصمود</b><div class="muted">ما ينقص من درجة يومك.${u?` ضغطت "جتني رغبة" ${u===1?'مرة':u+' مرات'} اليوم.`:''}</div><div class="q2">وش صار اليوم؟</div><p class="muted" style="margin:2px 0 0">"قمت" يعني قمت من مكانك أو ضغطت الزر، في نفس المرة اللي جتك فيها.</p><div class="opts" style="flex-direction:column">${STD_Q.map(([v,t,r])=>`<button class="opt stq ${flow.stdV===v?'on'+(r==='ينكسر'?' c':''):''}" data-a="stdq" data-v="${v}"><span>${t}</span><small>${r}</small></button>`).join('')}</div></div>`}
+  return `<div class="card"><b class="pname">الصمود</b><div class="muted">ما ينقص من درجة يومك.${u?` ضغطت "جتني رغبة" ${u===1?'مرة':u+' مرات'} اليوم.`:''}</div><div class="q2">وش صار اليوم؟</div><p class="muted" style="margin:2px 0 0">"قمت" يعني قمت من مكانك أو ضغطت الزر، في نفس المرة اللي جتك فيها.</p><div class="opts" style="flex-direction:column">${STD_Q.map(([v,t,r])=>`<button class="opt stq ${flow.stdV===v?'on'+('pm'.includes(v)?' c':''):''}" data-a="stdq" data-v="${v}"><span>${t}</span><small>${r}</small></button>`).join('')}</div></div>`}
 function stdHome(){if(!stdOn())return '';const S=data.steady;
   return `<section class="std"><button class="std-h" data-a="go" data-v="steady"><b>الصمود</b><span><i>سلسلة <b>${stdStreak()}</b></i></span></button>
     ${S.rec?`<button class="note bad as" data-a="go" data-v="steady"><b>ريكفري بسيط ينتظرك</b>ضغطتين وتخلص</button>`:''}
@@ -2336,10 +2336,10 @@ function stdView(){const S=data.steady,C=stdCause?STD_C.find(x=>x[0]===stdCause)
   const list=(key,t,ph)=>`<div class="card"><b>${t}</b>${S[key].length?`<ul class="list">${S[key].map(x=>`<li><span>${esc(x.t)}</span><button class="x" data-a="stddel" data-k="${key}" data-v="${x.id}" aria-label="حذف">✕</button></li>`).join('')}</ul>`:'<p class="muted">فاضية. اكتب أول سطر.</p>'}
     <div class="addrow"><input id="std-${key}" placeholder="${ph}"><button class="btn ghost" data-a="stdadd" data-k="${key}">ضيف</button></div></div>`;
   return `<h2>الصمود</h2><p class="muted">قاعدتين بس. الزلة متوقعة، وما توقفك.</p>
-  ${S.rec?`<div class="card hot"><b>ريكفري بسيط</b><div class="muted">${S.rec.v==='p'?'سويتها بتصريح':S.rec.v==='m'?'زادت عن مرة':'القاعدة ما مشت'} يوم ${S.rec.day}. وش كان السبب الأقرب؟</div>
+  ${S.rec?`<div class="card hot"><b>ريكفري بسيط</b><div class="muted">${S.rec.v==='p'?'ما قمت للرغبة':S.rec.v==='m'?'زادت عن مرة':'القاعدة ما مشت'} يوم ${S.rec.day}. وش كان السبب الأقرب؟</div>
     <div class="opts">${STD_C.map(([v,t])=>`<button class="opt ${stdCause===v?'on':''}" data-a="stdc" data-v="${v}">${t}</button>`).join('')}</div>
     ${C?`<p class="step" style="margin:14px 0 10px">${C[2]}</p><button class="btn full" data-a="stddone">تمام، بسويها</button>`:''}</div>`:''}
-  <div class="card" style="text-align:center"><div style="font-size:52px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums">${stdStreak()}</div><div class="muted">سلسلة الصمود</div><p class="muted" style="margin:10px 0 0">قمت: تزيد. قاومت وزليت مرة: تثبت مكانها. تصريح أو أكثر من مرة: تنكسر.</p></div>
+  <div class="card" style="text-align:center"><div style="font-size:52px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums">${stdStreak()}</div><div class="muted">سلسلة الصمود</div><p class="muted" style="margin:10px 0 0">قمت: تزيد. قاومت وزليت مرة: تثبت. ما قمت بس وقفت عند الأولى: تنزل للنص. أكثر من مرة: تصفّر.</p></div>
   ${STD_R.map(([t,x],i)=>`<div class="rule"><span class="rn">${i+1}</span><div><b>${t}</b><div class="muted">${x}</div></div></div>`).join('')}
   <button class="btn full big" data-a="stdgo" style="margin:14px 0 4px">${ic('up')}جتني رغبة</button>
   ${top?`<p class="muted" style="margin-top:12px">أكثر سبب يتكرر: ${top}</p>`:''}
@@ -3348,7 +3348,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-28b';
+(function(){const APP_V='2026-12-29a';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
