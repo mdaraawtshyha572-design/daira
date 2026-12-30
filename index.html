@@ -268,6 +268,7 @@ section{margin:30px 0 0}
 .sech{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
 .sech span{font-size:13px;color:var(--mute)}
 .lnk{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;padding:8px 0;margin:-8px 0;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.holb{margin:0 0 10px}
 .tday ul{list-style:none;margin:0;padding:0}
 .tr{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
 .tday ul>.tr:first-child{border-top:0;padding-top:4px}
@@ -993,7 +994,7 @@ function homeView(){
   const sacs=activeSacs();
   const H={
     top,
-    start:sunCard()+recCard()+wakeCard()+sadjCard()+absCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled>${L.msg}</button>`})(),
+    start:sunCard()+recCard()+bedCard()+wakeCard()+sadjCard()+absCard()+(()=>{const L=logState();return L.open?`<button class="btn full big" data-a="start">سجّل اليوم ${data.day}${L.late?' (أمس)':''}</button>`:`<button class="btn full big" disabled>${L.msg}</button>`})(),
     today:todayCard(),std:stdHome(),tools:toolsCard(),
     stats:`<div class="qt">
     <button data-a="go" data-v="progress"><b>${fs.cur}</b><span>سلسلة الأساس</span></button>
@@ -1278,7 +1279,7 @@ function dataView(){
 }
 
 /* ===== التسجيل اليومي ===== */
-function startFlow(){const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;flow.sacLate=recPend().filter(x=>x.R.type==='sac').flatMap(x=>x.R.ids||[]);{const S=sadjNow();if(S&&S.rec==null){flow.sadj={free:S.free,reason:S.reason};calcSleep()}}const P0=recPend()[0];if(P0){flow.rec=recLoad(P0);flow.stage='rec'}render()}
+function startFlow(){bedCheck();const L=logState();if(!L.open){render();return}flow={stage:'found',date:L.date,late:!!L.late,wd:L.date?L.wd:new Date().getDay(),bed:null,wake:null,sleep:null,teeth:null,schoolDay:schoolOn()?(L.date?data.base.school.days.includes(L.wd)&&!isHol(L.date):schoolDayToday()):false,school:null,trend:detectTrend(),sac:{},p:cur().prios.map(()=>null),note:'',letter:'',recQ:[],recDone:{},m:{},msr:{},neutral:null,wc:{},wpend:wakePend().filter(wakeReady)};flow.wakeNow=false;flow.sacLate=recPend().filter(x=>x.R.type==='sac').flatMap(x=>x.R.ids||[]);{const S=sadjNow();if(S&&S.rec==null){flow.sadj={free:S.free,reason:S.reason};calcSleep()}}const P0=recPend()[0];if(P0){flow.rec=recLoad(P0);flow.stage='rec'}render()}
 
 const activeSacs=()=>[...(data.base.sacs||[]),...((data.season&&data.season.sacs)||[])];
 function sacStreak(x){let n=0;for(let d=data.day-1;d>=x.start;d--){const r=data.log[d];if(r&&r.sac&&r.sac[x.id]===false)break;n++}return n}
@@ -1487,14 +1488,14 @@ function stepsBar(cur){
 }
 function flowView(){
   const sys=cur();
-  if(flow.stage==='found'){
+  if(flow.stage==='found'){bedAuto();
     const yn=(f,v,c)=>`<button class="opt ${flow[f]===v?'on'+(v?'':' c'):''}" data-a="yn" data-f="${f}" data-v="${v?1:0}">${c}</button>`;
     return `${stepsBar('found')}<h2>الأساس</h2><p class="muted">جاوب بصدق. الصدق هنا أهم من النتيجة.</p>
     ${flow.neutral?`<div class="card" style="border-color:var(--sand)"><b>يوم محايد: ${NEUTRAL_TXT[flow.neutral.kind]}</b><div class="muted">${esc(flow.neutral.txt)}</div><button class="btn ghost" data-a="ncancel" style="margin-top:10px">ألغِ اليوم المحايد</button></div>`:''}
     ${(flow.wpend||[]).length?`<div class="card" style="border-color:var(--sand)"><b>تأكيد الاستيقاظ</b>${flow.wpend.map(d=>`<div style="margin-top:8px">قمت صباح ${wakeDay(data.log[d])} بين ${t12(data.base.wake)} و${t12(data.base.wakeTo)}؟ <span class="muted">(يوم ${d})</span></div><div class="opts"><button class="opt ${flow.wc[d]===true?'on':''}" data-a="wcf" data-d="${d}" data-v="1">إيه</button><button class="opt ${flow.wc[d]===false?'on c':''}" data-a="wcf" data-d="${d}" data-v="0">لا</button></div>${(data.log[d]||{}).rules?`<div style="margin-top:8px">${R3T}؟</div><div class="opts"><button class="opt ${(flow.wc3||{})[d]===true?'on':''}" data-a="wcf3" data-d="${d}" data-v="1">إيه</button><button class="opt ${(flow.wc3||{})[d]===false?'on c':''}" data-a="wcf3" data-d="${d}" data-v="0">لا</button></div>`:''}`).join('')}</div>`:''}
     ${flow.sadj?`<div class="card" style="border-color:var(--sand)"><b>النوم: الليلة معدّلة</b><div class="muted">${flow.sadj.free?'استخدمت تعديل النوم، فالنوم الليلة ما يأثر على يومك ولا يهز الأساس.':'استخدمت تعديل النوم بعد ما خلصت مرات الشهر، فالنوم الليلة ينحسب مكسور.'}</div></div>`
     :winV2()&&!flow.wakeNow?`<div class="card"><b>النوم</b>
-      <div style="margin-top:8px">دخلت الفراش ليلة ${DAYN[flow.wd]} بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}؟</div><div class="opts">${yn('bed',true,'إيه')}${yn('bed',false,'لا')}</div>
+      ${bedFlowHTML()}
       ${srOn()?`<b style="display:block;margin-top:16px">قوانين النوم <span class="muted" style="font-weight:400">· لازم كلها، وأي واحد ينكسر يكسر النوم</span></b>${SR.map(([k,t,x])=>`<div style="margin-top:10px"><b>${t}:</b> ${x}؟</div><div class="opts">${yn(k,true,'إيه')}${yn(k,false,'لا')}</div>`).join('')}<div class="muted" style="margin-top:10px;font-size:12px">والقانون الثالث (${R3T}) يتأكد مع الاستيقاظ.</div>`:''}
       <p class="muted" style="margin:10px 0 0">الاستيقاظ ما ينسأل هنا. يطلع لك "تأكيد الاستيقاظ" في الصفحة الرئيسية، وتأكده متى ما تبي بعد ما تقوم. ولازم تأكده قبل تسجيل اليوم الجاي.</p></div>`
     :hasWin()?`<div class="card"><b>النوم</b>
@@ -1625,7 +1626,7 @@ function saveDay(){
     if(flow.trend){const T=buildTrendRecovery();T.kind=flow.trend.kind;pend.push(T)}}
   Object.entries(flow.wc||{}).forEach(([d,v])=>wakeSet(+d,v,(data.log[d]||{}).rules?(flow.wc3||{})[d]:null));data.wakeMiss=false;
   const wP=winV2()&&!flow.wakeNow&&!flow.sadj;
-  const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;rec.mn=cur().prios.map((p,i)=>gMul(p)?gVal(p,p.lv.cur,flow.p[i],flow.schoolDay):0);
+  const rec={date:flow.date||null,bed:flow.bed,wake:wP?null:flow.wake,sleep:flow.sleep,teeth:flow.teeth,schoolDay:!!flow.schoolDay,school:flow.schoolDay?flow.school:null,p:flow.p,names:cur().prios.map(p=>p.n),lvl:cur().prios.map(p=>isLv(p)?p.lv.cur+1:null),mode:data.season?'season':'base',note:flow.note,at:Date.now()};if(wP)rec.wakeP=true;if(wP&&flow.bed&&flow.date&&!bedStamp(flow.date))rec.bedP=true;rec.mn=cur().prios.map((p,i)=>gMul(p)?gVal(p,p.lv.cur,flow.p[i],flow.schoolDay):0);
   if(Object.keys(flow.sac).length)rec.sac=flow.sac;
   {const M=activeSacs().filter(x=>sacMulti(x.id)).map(x=>x.id);if(M.length)rec.sacM=M}
   if(stdOn()&&flow.stdV&&!flow.neutral)stdSave(rec);
@@ -1947,7 +1948,8 @@ const lvIdeal=(p,sd)=>isLv(p)?(p.lv.txt?p.lv.vals[Math.min(p.lv.cur+1,p.lv.vals.
 const shaken=r=>!r.sleep||!r.teeth||(r.schoolDay&&r.school===false);
 const DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const schoolOn=()=>!!(data.base&&data.base.school&&data.base.school.on);
-const schoolDayToday=()=>schoolOn()&&data.base.school.days.includes(new Date().getDay());
+const isHol=k=>data.hol===k;
+const schoolDayToday=()=>schoolOn()&&!isHol(dkey(new Date()))&&data.base.school.days.includes(new Date().getDay());
 
 /* تقييم الأسبوع: بعد كل 7 أيام مسجّلة لكل أولوية */
 function evalLevels(){
@@ -2155,7 +2157,7 @@ const bedLim=()=>tstr(tmin(data.base.sleepAt)+(data.base.grace||0));
 const wakeLim=()=>tstr(tmin(data.base.wake)+(data.base.grace||0));
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* وش اليوم اللي ينسجل الحين؟ {open, date, wd, msg} */
-function logState(){const n=new Date();return {open:true,date:dkey(n),wd:n.getDay()};
+function logState(){const n=new Date();if(n.getHours()<12){const y=new Date(n);y.setDate(y.getDate()-1);if(!Object.values(data.log).some(r=>r.date===dkey(y)))return {open:true,date:dkey(y),wd:y.getDay(),late:true}}return {open:true,date:dkey(n),wd:n.getDay()};
   const W=data.base&&data.base.logWin;
   const now=new Date(),t=now.getHours()*60+now.getMinutes(),F=tmin(W.from),T=tmin(W.to);let d=null;
   if(F>T){if(t>=F)d=new Date(now);else if(t<T){d=new Date(now);d.setDate(d.getDate()-1)}}
@@ -2173,6 +2175,31 @@ const rulesOk=r=>!r.rules||Object.values(r.rules).every(Boolean);
 function calcSleep(){if(flow.sadj){flow.sleep=!!flow.sadj.free;return}
   if(winV2()&&!flow.wakeNow){const P=[flow.bed,...(srOn()?SR.map(x=>flow[x[0]]):[])];flow.sleep=P.some(v=>v==null)?null:P.every(Boolean);return}
   flow.sleep=flow.bed==null||flow.wake==null?null:(flow.bed&&flow.wake)}
+/* ===== دخول الفراش: ختم بالوقت الفعلي. بعد النافذة ولو بدقيقة يقفل وما ينفتح ===== */
+const bedWin=k=>{const [y,m,d]=k.split('-').map(Number),a=tmin(data.base.sleepAt),b=tmin(data.base.bedTo),A=a<720?a+1440:a;let B=b<720?b+1440:b;if(B<A)B+=1440;return [new Date(y,m-1,d,0,A).getTime(),new Date(y,m-1,d,0,B+1).getTime()]};
+const bedStamp=k=>(data.bedAt||{})[k];
+const bedState=k=>{if(bedStamp(k))return 'ok';const [a,b]=bedWin(k),n=Date.now();return n<a?'early':n<b?'open':'late'};
+const bedNight=()=>dkey(new Date(Date.now()-12*3600000));
+const fmtTs=t=>{const d=new Date(t);return t12(d.getHours()+':'+d.getMinutes())};
+const bedAuto=()=>{if(!flow||!flow.date||!winV2()||flow.wakeNow||flow.sadj)return;const st=bedState(flow.date);flow.bed=st!=='late';flow.bedP=st==='early'||st==='open';calcSleep()};
+function bedFlowHTML(){const k=flow.date,st=bedState(k),w=`بين ${t12(data.base.sleepAt)} و${t12(data.base.bedTo)}`;
+  return `<div style="margin-top:8px">دخول الفراش ليلة ${DAYN[flow.wd]} ${w}:</div>${st==='ok'?`<div class="note"><b style="color:var(--mint)">انختم ${fmtTs(bedStamp(k))} ✓</b>داخل النافذة.</div>`
+    :st==='open'?`<button class="btn full" data-a="bedgo" data-k="${k}" style="margin-top:10px">${ic('bed')}دخلت الفراش الحين</button><p class="muted" style="margin:8px 0 0">تقدر تكمل التسجيل وتضغطه بعدين من الرئيسية، بس قبل ما تسكّر النافذة.</p>`
+    :st==='early'?`<div class="note"><b>النافذة ما فتحت للحين</b>كمّل التسجيل عادي، واضغط "دخلت الفراش" من الرئيسية وقتها. لو ما ضغطته ينكسر النوم.</div>`
+    :`<div class="note bad"><b>النافذة سكّرت</b>ما انختم دخول الفراش قبل ${t12(data.base.bedTo)}، فالنوم مكسور.</div>`}`}
+function bedCard(){if(!winV2()||sadjNow())return '';const k=bedNight(),st=bedState(k),[a,b]=bedWin(k),n=Date.now();bedSeen=k+st;
+  if(st==='open')return `<div class="card" style="border-color:var(--sand)"><b>نافذة النوم مفتوحة</b><div class="muted">تسكّر ${t12(data.base.bedTo)} بالضبط، وبعدها ما ينفع.</div><button class="btn full big" data-a="bedgo" data-k="${k}" style="margin-top:12px">${ic('bed')}دخلت الفراش</button></div>`;
+  if(n>b+5*3600000||n<a)return '';
+  return st==='ok'?`<div class="note" style="margin:0 0 12px"><b style="color:var(--mint)">دخلت الفراش ${fmtTs(bedStamp(k))} ✓</b>انختم. نم.</div>`:data.bedOn&&k>=data.bedOn?`<div class="note bad" style="margin:0 0 12px"><b>نافذة النوم سكّرت ${t12(data.base.bedTo)}</b>ما انختم دخول الفراش الليلة.</div>`:''}
+/* الأيام المسجلة قبل النافذة تنتظر الختم: لو ما جا، ينكسر النوم */
+function bedCheck(){if(!data.base||!winV2())return;let ch=false;if(!data.bedOn){data.bedOn=bedNight();ch=true}
+  Object.keys(data.log).forEach(d=>{const r=data.log[d];if(!r.bedP||!r.date)return;const S=data.sadj;
+    if(S&&r.wakeP&&dkey(new Date(S.at-4*3600000))===r.date){r.sadj={free:S.free,reason:S.reason};delete r.bedP;delete r.wakeP;r.wake=null;r.sleep=S.free;if(S.rec==null)S.rec=+d;if(!S.free&&!r.neutral)queuePend(buildRecovery(['sleep']),+d);ch=true;return}
+    const st=bedState(r.date);if(st==='ok'){delete r.bedP;ch=true}
+    else if(st==='late'){const was=rulesOk(r);delete r.bedP;r.bed=false;r.sleep=false;if(was&&!r.neutral)queuePend(buildRecovery(['sleep']),+d);ch=true}});
+  if(ch)save();return ch}
+let bedSeen='';const bedTick=()=>{if(!data.base||!winV2())return;const ch=bedCheck(),k=bedNight(),x=k+bedState(k);if((ch||(bedSeen&&x!==bedSeen))&&!flow&&view==='home')render();bedSeen=x};
+setInterval(bedTick,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bedTick()});
 /* مؤقت جوال الفراش: 15 دقيقة تسجّل فيها وتشوف مقاطعك، وبعدها تتركه */
 function btStart(){data.bt={end:Date.now()+15*60000,at:Date.now()};save();render()}
 function btTick(){const B=data.bt,bar=document.getElementById('btBar'),ov=document.getElementById('btOv');
@@ -2234,7 +2261,8 @@ function todayCard(){const s=cur();if(!s||!s.prios||!s.prios.length)return '';co
   const row=p=>{const o=off&&p.off,t=String(o?p.off:lvMin(p,sd)),m=t.match(/^([\d.]+)\s+(\S+)$/),id=data.noIdeal?'':lvIdeal(p,sd);
     return `<li class="tr">${lvRing(p)}<div class="tr-m"><b>${esc(p.n)}</b>${m?'':`<span class="tr-t">${esc(t)}</span>`}<span class="muted">${[isLv(p)?`مستوى ${p.lv.cur+1} من ${p.lv.vals.length}`:'',id&&id!==t?`المثالي ${esc(id)}`:''].filter(Boolean).join('، ')}</span></div>${m?`<div class="tr-n"><b>${m[1]}</b><span>${esc(m[2])}</span></div>`:''}</li>${p===hp?houseRow(H):''}`};
   const T=ldOn()?TECH[techOf(nightKey())]:null,bt=T&&T.n!=='MILD'&&data.base.bedTo?tstr(tmin(data.base.bedTo)+330):'';
-  return `<section class="tday"><div class="sech"><h3>المطلوب اليوم</h3><span>${sd&&schoolPct(true)<100?`يوم دراسة، ${schoolPct(true)}% من الوقت`:off&&schoolOn()?'بدون دراسة':''}</span></div>
+  return `<section class="tday"><div class="sech"><h3>المطلوب اليوم</h3><span>${sd&&schoolPct(true)<100?`يوم دراسة، ${schoolPct(true)}% من الوقت`:off&&schoolOn()?(isHol(dkey(new Date()))?'إجازة اليوم':'بدون دراسة'):''}</span></div>
+    ${sd?'<button class="btn ghost sm holb" data-a="holgo">اليوم إجازة</button>':isHol(dkey(new Date()))?'<button class="btn ghost sm holb" data-a="holno">ألغِ الإجازة، اليوم دراسة</button>':''}
     <ul>${s.prios.map(row).join('')}${H&&!hp?`<li class="tr">${lvRing({})}<div class="tr-m"><b>الأهل والبيت</b></div></li>${houseRow(H)}`:''}
     ${T?`<li class="tr"><span class="lr ln">${ic('moon')}</span><details class="tr-m"><summary><span><b>الحلم الواعي</b><span class="muted">الليلة ${T.n}${ldStreak()?`، سلسلة ${ldStreak()} يوم`:''}</span></span></summary>${bt?`<p class="muted">المنبه بعد 5 ساعات ونص. لو نمت ${t12(data.base.bedTo)} يكون ${t12(bt)}.</p>`:''}<ol>${T.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details></li>`:''}</ul></section>`}
 function houseRow(H){const D=H.items.filter(x=>hLeft(x)<=0),n=H.ideas.filter(x=>!x.done).length;
@@ -3056,6 +3084,9 @@ document.addEventListener('click',e=>{
   if(a==='rtopen'){rtOpen=!rtOpen;return}
   if(a==='rtadd'){const i=$('#rti'),t=i.value.trim();if(t.length<2)return;rt().say.push({id:uid(),t});save();render();return}
   if(a==='rtdel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='؟';return}rt().say=rt().say.filter(x=>x.id!==b.dataset.v);save();render();return}
+  if(a==='bedgo'){const k=b.dataset.k;if(bedState(k)==='open'){(data.bedAt=data.bedAt||{})[k]=Date.now();const K=Object.keys(data.bedAt).sort();K.slice(0,-40).forEach(x=>delete data.bedAt[x])}bedCheck();save();render();return}
+  if(a==='holgo'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='إجازة فعلاً، مو غياب؟ اضغط مرة ثانية';return}data.hol=dkey(new Date());data.changes.push({day:data.day,what:'اليوم إجازة',reason:'—'});save();render();return}
+  if(a==='holno'){data.hol=null;save();render();return}
   if(a==='stdq'){flow.stdV=b.dataset.v;render();return}
   if(a==='stdgo'){const S=data.steady;if(sfGo()){view='steady';render();window.scrollTo(0,0);return}S.urges=[...(S.urges||[]),dkey(new Date())].slice(-200);sfSet({st:'first'});return}
   if(a==='stdok'){data.steady.go=null;view='home';save();render();window.scrollTo(0,0);return}
@@ -3348,7 +3379,7 @@ MDB.open().then(()=>MDB.all()).then(L=>{media=L||[];render()}).catch(()=>{});
 })();
 
 /* ===== تحديث تلقائي: يشيك على نسخة جديدة ويحدّث ===== */
-(function(){const APP_V='2026-12-29a';
+(function(){const APP_V='2026-12-30a';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/APP_V='([^']+)'/);if(!m||m[1]===APP_V)return;
   try{if(sessionStorage.getItem('daira-upd')===m[1])return;sessionStorage.setItem('daira-upd',m[1])}catch(e){}
